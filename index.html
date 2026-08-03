@@ -1,0 +1,2416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chemistry Escape Room</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+:root {
+  /* surfaces */
+  --bg:          #f4f7fb;
+  --surface-1:   #ffffff;
+  --surface-2:   #f3f6f9;
+  --surface-3:   #e9eff4;
+  --border:      #d7e0e9;
+  --border-hi:   #b7c4d0;
+
+  /* text */
+  --text-1:  #223041;
+  --text-2:  #5f6b7b;
+  --text-3:  #7f8b99;
+  --text-4:  #a0aab7;
+
+  /* accent */
+  --accent:     #4a75d4;
+  --accent-dim: #dbe8ff;
+  --accent-bg:  rgba(74,117,212,0.12);
+
+  /* states */
+  --green:     #3f8b63;
+  --green-bg:  rgba(63,139,99,0.12);
+  --red:       #c95d56;
+  --red-bg:    rgba(201,93,86,0.12);
+  --amber:     #b38635;
+  --amber-bg:  rgba(179,134,53,0.12);
+
+  /* type */
+  --mono: 'IBM Plex Mono', monospace;
+  --sans: 'Inter', system-ui, sans-serif;
+
+  /* radii */
+  --r:   10px;
+  --r-sm:6px;
+
+  /* transitions */
+  --t: 180ms ease;
+  --t-slow: 320ms ease;
+}
+
+/* ─── reset ─── */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;}
+body{
+  font-family:var(--sans);
+  background:linear-gradient(180deg, #f8fafc 0%, #f3f6fa 100%);
+  color:var(--text-1);
+  min-height:100vh;
+  overflow-x:hidden;
+  line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+}
+button{cursor:pointer;border:none;outline:none;font-family:inherit;}
+input,select{font-family:inherit;outline:none;}
+::-webkit-scrollbar{width:5px;}
+::-webkit-scrollbar-track{background:rgba(15,23,42,0.04);}
+::-webkit-scrollbar-thumb{background:var(--border-hi);border-radius:999px;}
+
+/* ─── background grid (static, not animated) ─── */
+body::before{
+  content:'';
+  position:fixed;inset:0;
+  background-image:
+    linear-gradient(var(--border) 1px, transparent 1px),
+    linear-gradient(90deg, var(--border) 1px, transparent 1px);
+  background-size:52px 52px;
+  opacity:0.16;
+  pointer-events:none;
+  z-index:0;
+}
+
+/* ─── screen management ─── */
+.screen{
+  position:fixed;inset:0;z-index:10;
+  display:none;opacity:0;
+  transition:opacity 0.4s ease;
+}
+.screen.active{display:flex;opacity:1;}
+
+/* ═══════════════════════════════════════════
+   INTRO SCREEN
+═══════════════════════════════════════════ */
+#intro-screen{
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  padding:2rem;
+  text-align:center;
+}
+
+/* thin status bar at very top */
+.status-bar{
+  position:fixed;top:0;left:0;right:0;
+  height:2px;
+  background:var(--red);
+  z-index:100;
+  animation:status-pulse 2s ease-in-out infinite;
+}
+@keyframes status-pulse{0%,100%{opacity:1;}50%{opacity:0.3;}}
+
+.intro-eyebrow{
+  font-family:var(--mono);
+  font-size:0.65rem;
+  letter-spacing:0.2em;
+  color:var(--text-3);
+  text-transform:uppercase;
+  margin-bottom:1.5rem;
+}
+
+.intro-logo{
+  display:flex;
+  align-items:baseline;
+  gap:0.5rem;
+  margin-bottom:0.5rem;
+}
+.logo-primary{
+  font-family:var(--mono);
+  font-size:clamp(2.8rem,8vw,5.5rem);
+  font-weight:600;
+  color:var(--text-1);
+  letter-spacing:-0.01em;
+}
+.logo-dot{color:var(--accent);}
+.logo-secondary{
+  font-family:var(--mono);
+  font-size:clamp(2.8rem,8vw,5.5rem);
+  font-weight:600;
+  color:var(--accent);
+  letter-spacing:-0.01em;
+}
+
+.intro-tagline{
+  font-size:0.9rem;
+  color:var(--text-2);
+  letter-spacing:0.04em;
+  margin-bottom:3rem;
+}
+
+/* Intro status table */
+.status-table{
+  width:100%;
+  max-width:640px;
+  border:1px solid var(--border);
+  border-radius:var(--r);
+  overflow:hidden;
+  margin-bottom:2.5rem;
+  background:var(--surface-1);
+}
+.status-table-row{
+  display:grid;
+  grid-template-columns:1fr 1fr 1fr;
+  border-bottom:1px solid var(--border);
+}
+.status-table-row:last-child{border-bottom:none;}
+.status-cell{
+  padding:1rem 1.2rem;
+  border-right:1px solid var(--border);
+  text-align:left;
+}
+.status-cell:last-child{border-right:none;}
+.sc-label{
+  font-family:var(--mono);
+  font-size:0.6rem;
+  letter-spacing:0.15em;
+  color:var(--text-3);
+  text-transform:uppercase;
+  margin-bottom:0.35rem;
+}
+.sc-value{
+  font-family:var(--mono);
+  font-size:1rem;
+  font-weight:500;
+}
+.sc-value.alert  {color:var(--red);}
+.sc-value.warn   {color:var(--amber);}
+.sc-value.ok     {color:var(--green);}
+.sc-value.info   {color:var(--accent);}
+
+/* gas progress bar */
+.gas-strip{
+  width:100%;
+  max-width:640px;
+  margin-bottom:2.5rem;
+}
+.gas-strip-header{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  margin-bottom:0.5rem;
+}
+.gas-strip-label{
+  font-family:var(--mono);
+  font-size:0.6rem;
+  letter-spacing:0.15em;
+  color:var(--text-3);
+  text-transform:uppercase;
+}
+.gas-strip-pct{
+  font-family:var(--mono);
+  font-size:0.75rem;
+  color:var(--red);
+}
+.gas-track{
+  height:3px;
+  background:var(--border);
+  border-radius:99px;
+  overflow:hidden;
+}
+.gas-fill{
+  height:100%;
+  background:var(--red);
+  border-radius:99px;
+  animation:gas-creep 45s linear forwards;
+}
+@keyframes gas-creep{from{width:4%;}to{width:94%;}}
+
+/* intro timer */
+.intro-timer{
+  font-family:var(--mono);
+  font-size:clamp(1.4rem,4vw,2.2rem);
+  font-weight:600;
+  color:var(--text-1);
+  letter-spacing:0.05em;
+  margin-bottom:0.3rem;
+}
+.intro-timer-label{
+  font-family:var(--mono);
+  font-size:0.6rem;
+  letter-spacing:0.15em;
+  color:var(--text-3);
+  text-transform:uppercase;
+  margin-bottom:2rem;
+}
+
+/* primary CTA */
+.btn-primary{
+  display:inline-flex;
+  align-items:center;
+  gap:0.6rem;
+  padding:0.85rem 2.5rem;
+  background:linear-gradient(135deg, var(--accent) 0%, #5a84de 100%);
+  color:#fff;
+  font-family:var(--sans);
+  font-size:0.9rem;
+  font-weight:600;
+  letter-spacing:0.04em;
+  border-radius:var(--r);
+  transition:transform var(--t), box-shadow var(--t), filter var(--t);
+  border:1px solid rgba(74,117,212,0.18);
+  box-shadow:0 10px 22px rgba(74,117,212,0.16);
+}
+.btn-primary:hover{filter:brightness(1.02);transform:translateY(-1px);box-shadow:0 12px 26px rgba(74,117,212,0.2);}
+.btn-primary:active{transform:none;}
+.btn-primary svg{width:16px;height:16px;flex-shrink:0;}
+
+/* ═══════════════════════════════════════════
+   MISSION SELECT
+═══════════════════════════════════════════ */
+#mission-screen{
+  flex-direction:column;
+  align-items:center;
+  padding:3rem 2rem;
+  overflow-y:auto;
+}
+.page-header{
+  width:100%;
+  max-width:960px;
+  margin-bottom:2.5rem;
+  display:flex;
+  align-items:flex-end;
+  justify-content:space-between;
+  gap:1rem;
+  flex-wrap:wrap;
+}
+.page-header-left h1{
+  font-family:var(--mono);
+  font-size:1.5rem;
+  font-weight:600;
+  color:var(--text-1);
+  letter-spacing:-0.01em;
+}
+.page-header-left p{
+  font-size:0.85rem;
+  color:var(--text-2);
+  margin-top:0.3rem;
+}
+.back-btn{
+  display:inline-flex;
+  align-items:center;
+  gap:0.4rem;
+  font-family:var(--mono);
+  font-size:0.7rem;
+  letter-spacing:0.1em;
+  color:var(--text-2);
+  background:none;
+  border:1px solid var(--border);
+  border-radius:var(--r-sm);
+  padding:0.5rem 0.9rem;
+  transition:var(--t);
+  text-transform:uppercase;
+}
+.back-btn:hover{border-color:var(--border-hi);color:var(--text-1);}
+
+.mission-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(220px,1fr));
+  gap:1px;
+  width:100%;
+  max-width:960px;
+  border:1px solid var(--border);
+  border-radius:var(--r);
+  overflow:hidden;
+  background:var(--border);
+}
+.mission-card{
+  background:var(--surface-1);
+  padding:1.5rem;
+  cursor:pointer;
+  transition:background var(--t);
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  gap:0.4rem;
+}
+.mission-card:hover{background:var(--surface-2);}
+
+.mc-difficulty{
+  font-family:var(--mono);
+  font-size:0.58rem;
+  letter-spacing:0.15em;
+  text-transform:uppercase;
+  margin-bottom:0.4rem;
+}
+.diff-easy  {color:var(--green);}
+.diff-medium{color:var(--amber);}
+.diff-hard  {color:var(--red);}
+
+.mc-title{
+  font-size:0.95rem;
+  font-weight:600;
+  color:var(--text-1);
+  line-height:1.3;
+}
+.mc-desc{
+  font-size:0.78rem;
+  color:var(--text-2);
+  line-height:1.5;
+  flex:1;
+}
+.mc-meta{
+  font-family:var(--mono);
+  font-size:0.62rem;
+  color:var(--text-3);
+  margin-top:0.6rem;
+  letter-spacing:0.05em;
+}
+/* left accent bar on hover */
+.mission-card::before{
+  content:'';
+  position:absolute;
+  left:0;top:0;bottom:0;
+  width:2px;
+  background:var(--accent);
+  transform:scaleY(0);
+  transform-origin:bottom;
+  transition:transform var(--t);
+}
+.mission-card:hover::before{transform:scaleY(1);}
+
+/* ═══════════════════════════════════════════
+   GAME SCREEN
+═══════════════════════════════════════════ */
+#game-screen{
+  flex-direction:column;
+  overflow:hidden;
+}
+
+/* ── top bar ── */
+.topbar{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:0 1.5rem;
+  height:48px;
+  background:rgba(255,255,255,0.95);
+  border-bottom:1px solid var(--border);
+  flex-shrink:0;
+  gap:2rem;
+  box-shadow:0 1px 0 rgba(15,23,42,0.04);
+}
+.topbar-left{
+  display:flex;
+  align-items:center;
+  gap:1.5rem;
+}
+.topbar-brand{
+  font-family:var(--mono);
+  font-size:0.8rem;
+  font-weight:600;
+  color:var(--text-2);
+  letter-spacing:0.06em;
+}
+.topbar-brand span{color:var(--accent);}
+.topbar-mission{
+  font-size:0.82rem;
+  font-weight:500;
+  color:var(--text-1);
+}
+.topbar-right{
+  display:flex;
+  align-items:center;
+  gap:1.5rem;
+}
+.topbar-stat{
+  display:flex;
+  flex-direction:column;
+  align-items:flex-end;
+}
+.topbar-stat-label{
+  font-family:var(--mono);
+  font-size:0.5rem;
+  letter-spacing:0.15em;
+  color:var(--text-3);
+  text-transform:uppercase;
+}
+.topbar-stat-val{
+  font-family:var(--mono);
+  font-size:0.85rem;
+  font-weight:500;
+  color:var(--text-1);
+}
+.topbar-stat-val.timer-alert{color:var(--red);}
+
+.topbar-pause-btn{
+  font-family:var(--mono);
+  font-size:0.62rem;
+  letter-spacing:0.12em;
+  text-transform:uppercase;
+  color:var(--text-2);
+  background:none;
+  border:1px solid var(--border);
+  border-radius:var(--r-sm);
+  padding:0.35rem 0.7rem;
+  transition:var(--t);
+}
+.topbar-pause-btn:hover{border-color:var(--border-hi);color:var(--text-1);}
+
+/* ── layout ── */
+.game-layout{
+  display:grid;
+  grid-template-columns:220px 1fr 200px;
+  flex:1;
+  overflow:hidden;
+}
+@media(max-width:860px){
+  .game-layout{grid-template-columns:1fr;}
+  .side-panel{display:none;}
+}
+
+/* ── side panels ── */
+.side-panel{
+  background:rgba(255,255,255,0.82);
+  overflow-y:auto;
+  display:flex;
+  flex-direction:column;
+  backdrop-filter:blur(6px);
+}
+.side-panel.left{border-right:1px solid var(--border);}
+.side-panel.right{border-left:1px solid var(--border); display:flex; flex-direction:column;}
+
+.panel-block{
+  padding:1.2rem;
+  border-bottom:1px solid var(--border);
+}
+.panel-block:last-child{border-bottom:none;}
+.panel-block.log-panel{
+  flex:1;
+  min-height:0;
+  display:flex;
+  flex-direction:column;
+}
+
+.panel-label{
+  font-family:var(--mono);
+  font-size:0.55rem;
+  letter-spacing:0.18em;
+  color:var(--text-3);
+  text-transform:uppercase;
+  margin-bottom:0.9rem;
+}
+
+/* objectives */
+.obj-item{
+  display:flex;
+  align-items:center;
+  gap:0.6rem;
+  padding:0.3rem 0;
+  font-size:0.75rem;
+  color:var(--text-3);
+  transition:color var(--t);
+}
+.obj-item.active{color:var(--text-1);}
+.obj-item.done{color:var(--green);}
+.obj-pip{
+  width:6px;height:6px;border-radius:50%;
+  background:currentColor;flex-shrink:0;
+}
+.obj-item.active .obj-pip{
+  background:var(--accent);
+  box-shadow:0 0 0 3px rgba(61,126,255,0.2);
+}
+
+/* lock grid */
+.lock-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(28px,1fr));
+  gap:4px;
+}
+.lk{
+  height:28px;
+  border-radius:var(--r-sm);
+  border:1px solid var(--border);
+  background:transparent;
+  display:flex;align-items:center;justify-content:center;
+  transition:var(--t);
+  position:relative;
+}
+/* locked: shows a small padlock SVG drawn with CSS */
+.lk::after{
+  content:'';
+  display:block;
+  width:8px;height:8px;
+  border:1.5px solid var(--text-3);
+  border-radius:50% 50% 0 0;
+  position:absolute;top:5px;
+}
+.lk-body::before{
+  content:'';
+  display:block;
+  width:12px;height:8px;
+  background:var(--text-3);
+  border-radius:2px;
+  position:absolute;bottom:5px;
+}
+.lk.done{border-color:var(--green);background:var(--green-bg);}
+.lk.done::after{border-color:var(--green);}
+.lk.current{border-color:var(--accent);background:var(--accent-bg);}
+.lk.current::after{border-color:var(--accent);}
+
+/* stats table */
+.stat-line{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  font-family:var(--mono);
+  font-size:0.7rem;
+  padding:0.3rem 0;
+  border-bottom:1px solid var(--border);
+}
+.stat-line:last-child{border-bottom:none;}
+.stat-line .sl-key{color:var(--text-3);}
+.stat-line .sl-val{color:var(--text-1);}
+.sl-val.good {color:var(--green);}
+.sl-val.bad  {color:var(--red);}
+.sl-val.warn {color:var(--amber);}
+
+/* gauge bars (right panel) */
+.gauge{margin-bottom:0.9rem;}
+.gauge:last-child{margin-bottom:0;}
+.gauge-header{
+  display:flex;
+  justify-content:space-between;
+  font-family:var(--mono);
+  font-size:0.58rem;
+  letter-spacing:0.08em;
+  color:var(--text-3);
+  margin-bottom:0.35rem;
+}
+.gauge-track{
+  height:2px;
+  background:var(--border);
+  border-radius:99px;
+  overflow:hidden;
+}
+.gauge-bar{
+  height:100%;
+  border-radius:99px;
+  transition:width 1.2s ease;
+}
+.gauge-bar.g-red   {background:var(--red);}
+.gauge-bar.g-blue  {background:var(--accent);}
+.gauge-bar.g-amber {background:var(--amber);}
+
+/* threat */
+.threat-block{
+  padding:0.8rem;
+  border-radius:var(--r-sm);
+  margin-bottom:0.4rem;
+}
+.threat-block.critical{background:var(--red-bg);border:1px solid rgba(239,68,68,0.2);}
+.threat-block.high    {background:var(--amber-bg);border:1px solid rgba(245,158,11,0.2);}
+.threat-block.medium  {background:rgba(234,179,8,0.06);border:1px solid rgba(234,179,8,0.15);}
+.threat-block.low     {background:var(--green-bg);border:1px solid rgba(34,197,94,0.2);}
+.threat-text{
+  font-family:var(--mono);
+  font-size:0.8rem;
+  font-weight:600;
+  letter-spacing:0.1em;
+  text-transform:uppercase;
+}
+.threat-block.critical .threat-text{color:var(--red);}
+.threat-block.high     .threat-text{color:var(--amber);}
+.threat-block.medium   .threat-text{color:#eab308;}
+.threat-block.low      .threat-text{color:var(--green);}
+.threat-sub{
+  font-family:var(--mono);
+  font-size:0.58rem;
+  color:var(--text-3);
+  margin-top:0.25rem;
+  letter-spacing:0.05em;
+}
+
+/* mission log */
+.log-scroll{
+  flex:1;
+  min-height:0;
+  overflow-y:auto;
+  padding:0.7rem;
+  border:1px solid var(--border);
+  border-radius:var(--r-sm);
+  background:rgba(255,255,255,0.72);
+}
+.log-line{
+  font-family:var(--mono);
+  font-size:0.62rem;
+  line-height:1.5;
+  padding:0.35rem 0.2rem;
+  border-bottom:1px solid var(--border);
+  animation:log-in 0.25s ease;
+}
+.log-line:last-child{border-bottom:none;}
+@keyframes log-in{from{opacity:0;transform:translateY(-4px);}to{opacity:1;transform:none;}}
+.log-line.lg-danger {color:var(--red);}
+.log-line.lg-ok     {color:var(--green);}
+.log-line.lg-info   {color:var(--accent);}
+.log-line.lg-warn   {color:var(--amber);}
+.log-line.lg-muted  {color:var(--text-3);}
+
+/* ── center puzzle area ── */
+.puzzle-area{
+  overflow-y:auto;
+  padding:2rem;
+  display:flex;
+  flex-direction:column;
+  gap:1.5rem;
+  background:var(--bg);
+}
+
+/* progress */
+.prog-header{
+  display:flex;
+  justify-content:space-between;
+  font-family:var(--mono);
+  font-size:0.62rem;
+  letter-spacing:0.1em;
+  color:var(--text-3);
+  text-transform:uppercase;
+  margin-bottom:0.5rem;
+}
+.prog-track{
+  height:2px;
+  background:var(--border);
+  border-radius:99px;
+  overflow:hidden;
+}
+.prog-fill{
+  height:100%;
+  background:var(--accent);
+  border-radius:99px;
+  transition:width 0.6s ease;
+}
+
+/* lock heading */
+.lock-heading{
+  display:flex;
+  align-items:center;
+  gap:1rem;
+}
+.lock-num{
+  width:40px;height:40px;
+  border:1px solid var(--border);
+  border-radius:var(--r-sm);
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--mono);
+  font-size:0.85rem;
+  font-weight:600;
+  color:var(--accent);
+  background:var(--accent-bg);
+  flex-shrink:0;
+}
+.lock-heading-info h2{
+  font-size:1rem;
+  font-weight:600;
+  color:var(--text-1);
+}
+.lock-heading-info p{
+  font-size:0.78rem;
+  color:var(--text-2);
+  margin-top:0.1rem;
+}
+
+/* question card */
+.q-card{
+  background:var(--surface-1);
+  border:1px solid var(--border);
+  border-radius:var(--r);
+  padding:1.8rem;
+  position:relative;
+  overflow-y:auto;
+  overflow-x:hidden;
+  max-height:calc(100vh - 290px);
+  box-shadow:0 8px 24px rgba(15,23,42,0.05);
+}
+.q-card-top{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:1rem;flex-wrap:wrap;}
+.q-chip{font-family:var(--mono);font-size:0.62rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-3);background:var(--surface-2);padding:0.35rem 0.65rem;border-radius:999px;border:1px solid var(--border);} 
+.q-help{font-size:0.82rem;color:var(--text-2);margin-bottom:1.1rem;}
+
+.q-text{
+  font-size:1rem;
+  color:var(--text-1);
+  line-height:1.65;
+  margin-bottom:1.5rem;
+  white-space:pre-wrap;
+}
+
+/* formula display */
+.q-formula{
+  font-family:var(--mono);
+  font-size:1.4rem;
+  font-weight:500;
+  color:var(--text-1);
+  text-align:center;
+  padding:1.2rem;
+  background:var(--surface-2);
+  border:1px solid var(--border);
+  border-radius:var(--r-sm);
+  margin-bottom:1.5rem;
+  letter-spacing:0.06em;
+}
+
+/* multiple choice */
+.mc-grid{
+  display:flex;
+  flex-direction:column;
+  gap:0.5rem;
+}
+.mc-option{
+  display:flex;
+  align-items:center;
+  gap:0.85rem;
+  padding:0.85rem 1rem;
+  background:var(--surface-2);
+  border:1px solid var(--border);
+  border-radius:var(--r-sm);
+  color:var(--text-1);
+  font-size:0.9rem;
+  text-align:left;
+  transition:border-color var(--t),background var(--t),transform var(--t);
+  cursor:pointer;
+  width:100%;
+}
+.mc-option:hover{border-color:var(--border-hi);background:var(--surface-1);transform:translateY(-1px);} 
+.mc-option:disabled{pointer-events:none;}
+.mc-option.correct{border-color:var(--green);background:var(--green-bg);color:var(--green);}
+.mc-option.wrong  {border-color:var(--red);  background:var(--red-bg);  color:var(--red);}
+
+.opt-key{
+  font-family:var(--mono);
+  font-size:0.7rem;
+  color:var(--text-3);
+  width:20px;
+  flex-shrink:0;
+  text-align:right;
+}
+.mc-option.correct .opt-key{color:var(--green);}
+.mc-option.wrong   .opt-key{color:var(--red);}
+
+/* text / number input */
+.input-row{
+  display:flex;
+  gap:0.6rem;
+}
+.ans-input{
+  flex:1;
+  padding:0.8rem 1rem;
+  background:var(--surface-2);
+  border:1px solid var(--border);
+  border-radius:var(--r-sm);
+  color:var(--text-1);
+  font-family:var(--mono);
+  font-size:0.9rem;
+  transition:border-color var(--t), box-shadow var(--t);
+}
+.ans-input:focus{border-color:var(--accent);}
+.ans-input::placeholder{color:var(--text-3);}
+.ans-input:disabled{opacity:0.5;}
+
+.btn-submit{
+  padding:0.8rem 1.4rem;
+  background:var(--accent);
+  color:#fff;
+  font-family:var(--sans);
+  font-size:0.85rem;
+  font-weight:600;
+  border-radius:var(--r-sm);
+  transition:var(--t);
+  white-space:nowrap;
+}
+.btn-submit:hover{background:#5590ff;}
+.btn-submit:disabled{opacity:0.5;pointer-events:none;}
+
+/* drag-and-drop ordering */
+.drag-list{
+  display:flex;
+  flex-direction:column;
+  gap:0.4rem;
+  margin-bottom:1rem;
+}
+.drag-item{
+  display:flex;
+  align-items:center;
+  gap:0.75rem;
+  padding:0.75rem 1rem;
+  background:var(--bg);
+  border:1px solid var(--border);
+  border-radius:var(--r-sm);
+  font-size:0.9rem;
+  color:var(--text-1);
+  cursor:grab;
+  transition:border-color var(--t);
+  user-select:none;
+}
+.drag-item:active{cursor:grabbing;}
+.drag-item.dragging{opacity:0.35;border-style:dashed;}
+.drag-item.drag-over{border-color:var(--accent);}
+.drag-handle-icon{
+  width:14px;
+  flex-shrink:0;
+  display:flex;
+  flex-direction:column;
+  gap:3px;
+}
+.drag-handle-icon span{
+  display:block;
+  height:1.5px;
+  background:var(--text-3);
+  border-radius:99px;
+}
+
+/* matching */
+.match-list{display:flex;flex-direction:column;gap:0.5rem;margin-bottom:1rem;}
+.match-row{display:flex;align-items:center;gap:0.75rem;}
+.match-term{
+  min-width:130px;
+  padding:0.6rem 0.8rem;
+  background:var(--accent-bg);
+  border:1px solid rgba(61,126,255,0.2);
+  border-radius:var(--r-sm);
+  font-size:0.85rem;
+  color:var(--text-1);
+}
+.match-arrow{
+  font-family:var(--mono);
+  font-size:0.8rem;
+  color:var(--text-3);
+}
+.match-select{
+  flex:1;
+  padding:0.6rem 0.8rem;
+  background:var(--bg);
+  border:1px solid var(--border);
+  border-radius:var(--r-sm);
+  color:var(--text-1);
+  font-size:0.85rem;
+  transition:border-color var(--t);
+}
+.match-select option{background:var(--surface-1);}
+.match-select:focus{border-color:var(--accent);}
+.match-select:disabled{opacity:0.5;}
+
+/* hint */
+.hint-row{
+  display:flex;
+  align-items:center;
+  gap:1rem;
+  margin-top:1.2rem;
+}
+.btn-hint{
+  font-family:var(--mono);
+  font-size:0.62rem;
+  letter-spacing:0.1em;
+  text-transform:uppercase;
+  color:var(--amber);
+  background:none;
+  border:1px solid rgba(245,158,11,0.25);
+  border-radius:var(--r-sm);
+  padding:0.4rem 0.8rem;
+  transition:var(--t);
+}
+.btn-hint:hover{border-color:var(--amber);background:var(--amber-bg);}
+.hint-cost{font-size:0.62rem;color:var(--text-3);}
+
+.hint-panel{
+  display:none;
+  margin-top:0.8rem;
+  padding:0.9rem 1rem;
+  background:var(--amber-bg);
+  border:1px solid rgba(245,158,11,0.2);
+  border-radius:var(--r-sm);
+  font-size:0.85rem;
+  color:var(--amber);
+  line-height:1.55;
+}
+.hint-panel.visible{display:block;}
+
+/* feedback */
+.feedback-panel{
+  display:none;
+  margin-top:1.2rem;
+  padding:1.2rem;
+  border-radius:var(--r-sm);
+  animation:fb-in 0.25s ease;
+}
+@keyframes fb-in{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:none;}}
+.feedback-panel.visible{display:block;}
+.feedback-panel.fb-ok {background:var(--green-bg);border:1px solid rgba(34,197,94,0.2);}
+.feedback-panel.fb-err{background:var(--red-bg);  border:1px solid rgba(239,68,68,0.2);}
+
+.fb-status{
+  font-family:var(--mono);
+  font-size:0.7rem;
+  font-weight:600;
+  letter-spacing:0.15em;
+  text-transform:uppercase;
+  margin-bottom:0.4rem;
+}
+.fb-ok .fb-status{color:var(--green);}
+.fb-err .fb-status{color:var(--red);}
+.fb-explanation{
+  font-size:0.85rem;
+  color:var(--text-2);
+  line-height:1.6;
+}
+
+.btn-next{
+  display:inline-flex;
+  align-items:center;
+  gap:0.5rem;
+  margin-top:1rem;
+  padding:0.7rem 1.4rem;
+  background:var(--green);
+  color:#0d1a0f;
+  font-family:var(--sans);
+  font-size:0.85rem;
+  font-weight:600;
+  border-radius:var(--r-sm);
+  transition:var(--t);
+}
+.btn-next:hover{background:#34d46a;}
+.btn-next.wrong{
+  background:var(--red);
+  color:#fff;
+}
+.btn-next.wrong:hover{background:#d55d55;}
+
+/* access granted banner */
+.access-banner{
+  display:none;
+  align-items:center;
+  gap:1rem;
+  padding:1rem 1.2rem;
+  background:var(--green-bg);
+  border:1px solid rgba(63,139,99,0.2);
+  border-radius:var(--r-sm);
+  animation:fb-in 0.3s ease;
+}
+.access-banner.visible{display:flex;}
+.access-banner-line{
+  width:2px;height:40px;
+  background:var(--green);
+  flex-shrink:0;
+  border-radius:99px;
+}
+.access-banner-title{
+  font-family:var(--mono);
+  font-size:0.75rem;
+  font-weight:600;
+  letter-spacing:0.12em;
+  text-transform:uppercase;
+  color:var(--green);
+}
+.access-banner-sub{
+  font-size:0.78rem;
+  color:var(--text-2);
+  margin-top:0.15rem;
+}
+
+/* screen flash */
+.flash{
+  position:fixed;inset:0;z-index:200;
+  pointer-events:none;
+  animation:flash-fade 0.45s ease forwards;
+}
+.flash-ok {background:rgba(34,197,94,0.1);}
+.flash-err{background:rgba(239,68,68,0.1);}
+@keyframes flash-fade{0%{opacity:1;}100%{opacity:0;}}
+
+/* ═══════════════════════════════════════════
+   PAUSE OVERLAY
+═══════════════════════════════════════════ */
+#pause-overlay{
+  display:none;
+  position:fixed;inset:0;z-index:300;
+  background:rgba(13,15,20,0.92);
+  backdrop-filter:blur(6px);
+  align-items:center;justify-content:center;
+  flex-direction:column;gap:0.8rem;
+}
+#pause-overlay.show{display:flex;}
+.pause-label{
+  font-family:var(--mono);
+  font-size:1.2rem;
+  letter-spacing:0.2em;
+  color:var(--text-3);
+  text-transform:uppercase;
+  margin-bottom:0.5rem;
+}
+.pause-heading{
+  font-family:var(--mono);
+  font-size:3rem;
+  font-weight:600;
+  color:var(--text-4);
+  margin-bottom:1.5rem;
+}
+.pause-btn{
+  width:220px;
+  padding:0.8rem 1rem;
+  background:var(--surface-1);
+  border:1px solid var(--border);
+  border-radius:var(--r-sm);
+  color:var(--text-1);
+  font-size:0.88rem;
+  font-weight:500;
+  transition:var(--t);
+  text-align:center;
+}
+.pause-btn:hover{border-color:var(--border-hi);background:var(--surface-2);}
+
+/* ═══════════════════════════════════════════
+   END SCREEN
+═══════════════════════════════════════════ */
+#end-screen{
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  padding:3rem 2rem;
+  overflow-y:auto;
+}
+
+.end-status{
+  font-family:var(--mono);
+  font-size:0.62rem;
+  letter-spacing:0.2em;
+  text-transform:uppercase;
+  color:var(--text-3);
+  margin-bottom:0.8rem;
+}
+.end-heading{
+  font-family:var(--mono);
+  font-size:clamp(1.8rem,5vw,3rem);
+  font-weight:600;
+  color:var(--text-1);
+  margin-bottom:0.4rem;
+  letter-spacing:-0.01em;
+}
+.end-heading.success{color:var(--green);}
+.end-heading.fail   {color:var(--red);}
+
+.end-sub{
+  font-size:0.9rem;
+  color:var(--text-2);
+  margin-bottom:2.5rem;
+  max-width:480px;
+  line-height:1.6;
+  text-align:center;
+}
+
+/* debrief card */
+.debrief{
+  width:100%;
+  max-width:560px;
+  background:var(--surface-1);
+  border:1px solid var(--border);
+  border-radius:var(--r);
+  overflow:hidden;
+  margin-bottom:2rem;
+}
+.debrief-header{
+  padding:1rem 1.5rem;
+  border-bottom:1px solid var(--border);
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+}
+.debrief-header-title{
+  font-family:var(--mono);
+  font-size:0.62rem;
+  letter-spacing:0.15em;
+  color:var(--text-3);
+  text-transform:uppercase;
+}
+.grade-badge{
+  font-family:var(--mono);
+  font-size:1.3rem;
+  font-weight:600;
+}
+.grade-A{color:var(--green);}
+.grade-B{color:var(--accent);}
+.grade-C{color:var(--amber);}
+.grade-D{color:var(--amber);}
+.grade-F{color:var(--red);}
+
+.debrief-grid{
+  display:grid;
+  grid-template-columns:1fr 1fr 1fr;
+}
+.db-cell{
+  padding:1.2rem 1.5rem;
+  border-right:1px solid var(--border);
+  border-bottom:1px solid var(--border);
+}
+.db-cell:nth-child(3n){border-right:none;}
+.db-cell:nth-last-child(-n+3){border-bottom:none;}
+
+.db-label{
+  font-family:var(--mono);
+  font-size:0.58rem;
+  letter-spacing:0.12em;
+  color:var(--text-3);
+  text-transform:uppercase;
+  margin-bottom:0.3rem;
+}
+.db-value{
+  font-family:var(--mono);
+  font-size:1.2rem;
+  font-weight:500;
+  color:var(--text-1);
+}
+.db-value.good{color:var(--green);}
+.db-value.bad {color:var(--red);}
+
+/* badges */
+.badge-row{
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  gap:0.5rem;
+  margin-bottom:2rem;
+}
+.badge{
+  font-family:var(--mono);
+  font-size:0.65rem;
+  letter-spacing:0.1em;
+  padding:0.35rem 0.75rem;
+  border-radius:var(--r-sm);
+  border:1px solid;
+}
+.badge-gold   {color:var(--amber);border-color:rgba(245,158,11,0.3);background:var(--amber-bg);}
+.badge-blue   {color:var(--accent);border-color:rgba(61,126,255,0.3);background:var(--accent-bg);}
+.badge-green  {color:var(--green);border-color:rgba(34,197,94,0.3);background:var(--green-bg);}
+
+.end-actions{
+  display:flex;
+  gap:0.75rem;
+  flex-wrap:wrap;
+  justify-content:center;
+}
+.btn-secondary{
+  padding:0.75rem 1.4rem;
+  background:var(--surface-1);
+  border:1px solid var(--border);
+  border-radius:var(--r-sm);
+  color:var(--text-1);
+  font-size:0.85rem;
+  font-weight:500;
+  transition:var(--t);
+  cursor:pointer;
+}
+.btn-secondary:hover{border-color:var(--border-hi);background:var(--surface-2);}
+
+/* kbd hint */
+.kbd-hint{
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:0.45rem;
+  margin-top:0.9rem;
+  margin-bottom:0.2rem;
+  font-family:var(--mono);
+  font-size:0.7rem;
+  color:var(--text-2);
+  letter-spacing:0.08em;
+  line-height:1.5;
+}
+kbd{
+  background:var(--surface-2);
+  border:1px solid var(--border);
+  border-radius:4px;
+  padding:0.15rem 0.4rem;
+  font-family:var(--mono);
+  font-size:0.72rem;
+}
+
+/* confetti */
+.confetti-bit{
+  position:fixed;
+  animation:confetti-drop linear forwards;
+  pointer-events:none;
+  z-index:200;
+}
+@keyframes confetti-drop{
+  0%  {transform:translateY(-10px) rotate(0deg);opacity:1;}
+  100%{transform:translateY(100vh) rotate(540deg);opacity:0;}
+}
+</style>
+</head>
+<body>
+<div class="status-bar"></div>
+<div id="intro-screen" class="screen active">
+  <div class="intro-logo">
+    <span class="logo-primary">CHEMISTRY ESCAPE ROOM</span>
+  </div>
+  <p class="intro-tagline">Year 8 to 12 chemistry challenges. Solve each lock to restore the system</p>
+
+  <div class="status-table">
+    <div class="status-table-row">
+      <div class="status-cell">
+        <div class="sc-label">Facility Status</div>
+        <div class="sc-value alert" id="sc-facility">COMPROMISED</div>
+      </div>
+      <div class="status-cell">
+        <div class="sc-label">Hazard Level</div>
+        <div class="sc-value alert">CRITICAL</div>
+      </div>
+      <div class="status-cell">
+        <div class="sc-label">Personnel</div>
+        <div class="sc-value warn">AT RISK</div>
+      </div>
+    </div>
+    <div class="status-table-row">
+      <div class="status-cell">
+        <div class="sc-label">Ventilation</div>
+        <div class="sc-value alert">OFFLINE</div>
+      </div>
+      <div class="status-cell">
+        <div class="sc-label">Security Locks</div>
+        <div class="sc-value alert">ALL ENGAGED</div>
+      </div>
+      <div class="status-cell">
+        <div class="sc-label">Time Remaining</div>
+        <div class="sc-value alert" id="intro-timer">45:00</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="gas-strip">
+    <div class="gas-strip-header">
+      <span class="gas-strip-label">Toxic Gas Concentration</span>
+      <span class="gas-strip-pct" id="intro-gas-pct">4%</span>
+    </div>
+    <div class="gas-track">
+      <div class="gas-fill" id="intro-gas-fill"></div>
+    </div>
+  </div>
+
+  <p style="max-width:520px;font-size:0.88rem;color:var(--text-2);line-height:1.7;text-align:center;margin-bottom:2rem;">
+    A failure in the school's chemical storage facility has released an unstable toxic gas. The emergency ventilation system is locked behind chemistry security protocols. Solve each challenge to restore it before the gas reaches the building.
+  </p>
+
+  <button class="btn-primary" onclick="showMissionSelect()">
+    Begin Mission
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2">
+      <polygon points="3,2 14,8 3,14"/>
+    </svg>
+  </button>
+</div>
+<div id="mission-screen" class="screen">
+  <div class="page-header">
+    <div class="page-header-left">
+      <h1>Choose a Year Level</h1>
+      <p>Select a chemistry challenge set and work through the full mission.</p>
+    </div>
+    <button class="back-btn" onclick="saveProgress();showScreen('intro-screen')">
+      ← Back
+    </button>
+  </div>
+  <div class="mission-grid" id="mission-grid"></div>
+</div>
+<div id="game-screen" class="screen">
+  <div class="topbar">
+    <div class="topbar-left">
+      <span class="topbar-brand">CHEMISTRY ESCAPE ROOM</span>
+      <span class="topbar-mission" id="hud-mission">—</span>
+    </div>
+    <div class="topbar-right">
+      <div class="topbar-stat">
+        <span class="topbar-stat-label">Lock</span>
+        <span class="topbar-stat-val" id="hud-lock">1/—</span>
+      </div>
+      <div class="topbar-stat">
+        <span class="topbar-stat-label">Score</span>
+        <span class="topbar-stat-val" id="hud-score">0</span>
+      </div>
+      <div class="topbar-stat">
+        <span class="topbar-stat-label">Streak</span>
+        <span class="topbar-stat-val" id="hud-streak">0</span>
+      </div>
+      <div class="topbar-stat">
+        <span class="topbar-stat-label">Time</span>
+        <span class="topbar-stat-val" id="hud-timer">45:00</span>
+      </div>
+      <button class="topbar-pause-btn" onclick="togglePause()">Pause</button>
+    </div>
+</div>
+  <div class="game-layout">
+    <div class="side-panel left">
+      <div class="panel-block">
+        <div class="panel-label">Progress</div>
+        <div id="obj-list"></div>
+      </div>
+      <div class="panel-block">
+        <div class="panel-label">Security Locks</div>
+        <div class="lock-grid" id="lock-grid"></div>
+      </div>
+      <div class="panel-block">
+        <div class="panel-label">Stats</div>
+        <div class="stat-line"><span class="sl-key">Correct</span><span class="sl-val good" id="stat-correct">0</span></div>
+        <div class="stat-line"><span class="sl-key">Wrong</span><span class="sl-val bad" id="stat-wrong">0</span></div>
+        <div class="stat-line"><span class="sl-key">Hints Used</span><span class="sl-val warn" id="stat-hints">0</span></div>
+        <div class="stat-line"><span class="sl-key">Accuracy</span><span class="sl-val" id="stat-acc">—</span></div>
+      </div>
+    </div>
+    <div class="puzzle-area" id="puzzle-area"></div>
+    <div class="side-panel right">
+      <div class="panel-block">
+        <div class="kbd-hint"><kbd>Esc</kbd> pause &nbsp; 
+        <div class="kbd-hint"><kbd>H</kbd> hint &nbsp; 
+        <div class="kbd-hint"><kbd>Enter</kbd> submit</div>
+        <div class="panel-label">Threat Level</div>
+        <div class="threat-block critical" id="threat-block">
+          <div class="threat-text" id="threat-text">CRITICAL</div>
+          <div class="threat-sub">Gas dispersal active</div>
+        </div>
+      </div>
+      <div class="panel-block">
+        <div class="panel-label">System Gauges</div>
+        <div class="gauge">
+          <div class="gauge-header"><span>Gas Concentration</span><span id="g-gas-lbl">72%</span></div>
+          <div class="gauge-track"><div class="gauge-bar g-red" id="g-gas" style="width:72%"></div></div>
+        </div>
+        <div class="gauge">
+          <div class="gauge-header"><span>Vent. Pressure</span><span id="g-vent-lbl">8%</span></div>
+          <div class="gauge-track"><div class="gauge-bar g-blue" id="g-vent" style="width:8%"></div></div>
+        </div>
+        <div class="gauge">
+          <div class="gauge-header"><span>Locks Cleared</span><span id="g-lock-lbl">0%</span></div>
+          <div class="gauge-track"><div class="gauge-bar g-amber" id="g-lock" style="width:0%"></div></div>
+        </div>
+      </div>
+      <div class="panel-block log-panel">
+        <div class="panel-label">System Log</div>
+        <div class="log-scroll" id="sys-log"></div>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="end-screen" class="screen">
+  <div class="end-status">Mission Debrief</div>
+  <div class="end-heading" id="end-heading">Mission Complete</div>
+  <p class="end-sub" id="end-sub">Emergency ventilation restored. Toxic gas dispersed. School secured.</p>
+
+  <div class="badge-row" id="badge-row"></div>
+
+  <div class="debrief">
+    <div class="debrief-header">
+      <span class="debrief-header-title">Official Record</span>
+      <span class="grade-badge" id="end-grade">A</span>
+    </div>
+    <div class="debrief-grid">
+      <div class="db-cell"><div class="db-label">Score</div><div class="db-value" id="db-score">—</div></div>
+      <div class="db-cell"><div class="db-label">Time Taken</div><div class="db-value" id="db-time">—</div></div>
+      <div class="db-cell"><div class="db-label">Accuracy</div><div class="db-value good" id="db-acc">—</div></div>
+      <div class="db-cell"><div class="db-label">Correct</div><div class="db-value good" id="db-correct">—</div></div>
+      <div class="db-cell"><div class="db-label">Wrong</div><div class="db-value bad" id="db-wrong">—</div></div>
+      <div class="db-cell"><div class="db-label">Hints Used</div><div class="db-value" id="db-hints">—</div></div>
+    </div>
+  </div>
+
+  <div class="end-actions">
+    <button class="btn-primary" onclick="restartMission()">Play Again</button>
+    <button class="btn-secondary" onclick="showMissionSelect()">Choose Mission</button>
+    <button class="btn-secondary" onclick="saveProgress();showScreen('intro-screen')">Home</button>
+  </div>
+</div>
+<div id="pause-overlay">
+  <div class="pause-label">System Paused</div>
+  <div class="pause-heading">Paused</div>
+  <button class="pause-btn" onclick="togglePause()">Resume</button>
+  <button class="pause-btn" onclick="saveProgress();showMissionSelect();hidePause()">Mission Select</button>
+</div>
+
+
+<script>
+
+const missions = {
+  year8: {
+    title: "Year 8 Chemistry",
+    description: "Matter, particles, mixtures, and simple reactions.",
+    questions: [
+      { type: "mc", prompt: "Which of the following is the chemical symbol for gold?", options: ["Gd", "Go", "Au", "Ag"], answer: 2, hint: "Think of the Latin word 'Aurum'.", explanation: "Gold's symbol is Au, from the Latin 'Aurum'." },
+      { type: "mc", prompt: "Water is made of which two elements?", options: ["Hydrogen and Nitrogen", "Hydrogen and Oxygen", "Helium and Oxygen", "Carbon and Oxygen"], answer: 1, hint: "Water has the formula H₂O.", explanation: "Water is made from hydrogen and oxygen." },
+      { type: "mc", prompt: "What type of change is burning wood?", options: ["Physical change", "Chemical change", "Nuclear change", "Electrical change"], answer: 1, hint: "Ask whether a new substance is formed.", explanation: "Burning creates new substances, so it is a chemical change." },
+      { type: "text", prompt: "What is the name of the process where a solid turns directly into a gas?", answer: "sublimation", hint: "Dry ice does this at room temperature.", explanation: "Sublimation is the direct change from solid to gas." },
+      { type: "mc", prompt: "Which subatomic particle carries no electrical charge?", options: ["Proton", "Electron", "Neutron", "Ion"], answer: 2, hint: "Its name suggests it is neutral.", explanation: "Neutrons have no charge." },
+      { type: "mc", prompt: "Which of these is a mixture?", options: ["Pure water", "Salt", "Air", "Carbon dioxide"], answer: 2, hint: "It is made of several substances together.", explanation: "Air is a mixture of gases." },
+      { type: "mc", prompt: "What is the smallest part of an element that still behaves like that element?", options: ["Molecule", "Atom", "Compound", "Mixture"], answer: 1, hint: "Atoms are the building blocks of elements.", explanation: "An atom is the smallest unit of an element." },
+      { type: "mc", prompt: "Which state of matter has particles packed closely together and fixed shape?", options: ["Gas", "Liquid", "Solid", "Plasma"], answer: 2, hint: "Think of a block of ice.", explanation: "Solids have a fixed shape and volume." },
+      { type: "number", prompt: "A neutral atom has 11 protons. How many electrons does it have?", answer: "11", hint: "Protons and electrons are equal in a neutral atom.", explanation: "Neutral atoms have equal numbers of protons and electrons." },
+      { type: "mc", prompt: "Which of these is a compound?", options: ["Oxygen", "Nitrogen", "Water", "Gold"], answer: 2, hint: "A compound contains two or more different elements chemically joined.", explanation: "Water contains hydrogen and oxygen chemically combined." },
+      { type: "order", prompt: "Arrange these states of matter from lowest particle energy to highest.", items: ["Gas", "Solid", "Liquid"], answer: [1, 2, 0], correctOrder: ["Solid", "Liquid", "Gas"], hint: "Think about how freely the particles move.", explanation: "Solid, liquid, then gas is the correct order of increasing energy." },
+      { type: "text", prompt: "What do we call the vertical columns in the periodic table?", answer: "groups", hint: "They are often labelled with numbers.", explanation: "Vertical columns are called groups." },
+      { type: "mc", prompt: "If a substance can be separated by physical means, it is most likely a:", options: ["Compound", "Element", "Mixture", "Atom"], answer: 2, hint: "Mixtures do not need chemical reactions to separate.", explanation: "Mixtures can usually be separated physically." },
+      { type: "mc", prompt: "Which gas makes up most of the air we breathe?", options: ["Oxygen", "Carbon dioxide", "Nitrogen", "Hydrogen"], answer: 2, hint: "It is the most abundant gas in Earth's atmosphere.", explanation: "Nitrogen is the main gas in air." },
+      { type: "mc", prompt: "A change that does not form a new substance is called a:", options: ["Chemical change", "Physical change", "Reaction", "Compound change"], answer: 1, hint: "Think of ice melting.", explanation: "Physical changes do not create new substances." },
+      { type: "text", prompt: "What is the term for a substance made of only one type of atom?", answer: "element", hint: "It is the simplest chemical substance.", explanation: "An element contains only one kind of atom." },
+      { type: "mc", prompt: "Which of the following is a chemical symbol?", options: ["Na", "N", "No", "n"], answer: 0, hint: "It is a one- or two-letter abbreviation.", explanation: "Na is the symbol for sodium." },
+      { type: "mc", prompt: "Which is the best example of a physical change?", options: ["Rusting iron", "Burning paper", "Melting ice", "Cooking an egg"], answer: 2, hint: "No new substance is formed.", explanation: "Melting ice changes state but remains water." },
+      { type: "number", prompt: "How many electrons does a sodium atom have if its atomic number is 11?", answer: "11", hint: "Atomic number tells you the number of protons, and neutral atoms have the same number of electrons.", explanation: "A neutral sodium atom has 11 electrons." },
+      { type: "mc", prompt: "Which of these substances is an element?", options: ["Water", "Salt", "Copper", "Sugar"], answer: 2, hint: "An element cannot be split into simpler substances by ordinary chemical means.", explanation: "Copper is an element." },
+      { type: "text", prompt: "What is the name of the process where a liquid turns into a gas?", answer: "evaporation", hint: "It happens when water warms up.", explanation: "Evaporation is the change from liquid to gas." },
+      { type: "mc", prompt: "Which statement about particles in a gas is true?", options: ["They are fixed in place", "They move freely and spread out", "They are tightly packed", "They do not move"], answer: 1, hint: "Gases fill the whole container.", explanation: "Gas particles move freely and spread out." },
+      { type: "mc", prompt: "A molecule of oxygen gas is made of how many oxygen atoms?", options: ["One", "Two", "Three", "Four"], answer: 1, hint: "Oxygen gas is written O₂.", explanation: "Oxygen gas is made of two oxygen atoms." },
+      { type: "text", prompt: "What is the name of the substance formed when two or more elements join chemically?", answer: "compound", hint: "It is different from a mixture.", explanation: "A compound is formed when elements chemically combine." },
+      { type: "match", prompt: "Match each substance to its type.", pairs: [{ term: "Copper", match: "Element" }, { term: "Sea water", match: "Mixture" }, { term: "Carbon dioxide", match: "Compound" }, { term: "Oxygen", match: "Element" }], hint: "Think about whether it contains one type of atom or more than one substance combined.", explanation: "Copper and oxygen are elements, while carbon dioxide is a compound and sea water is a mixture." }
+    ]
+  },
+  year9: {
+    title: "Year 9 Chemistry",
+    description: "Atomic structure, periodic trends, and basic reactions.",
+    questions: [
+      { type: "mc", prompt: "An element with atomic number 6 has how many protons?", options: ["3", "6", "12", "8"], answer: 1, hint: "Atomic number equals proton number.", explanation: "Atomic number 6 means six protons." },
+      { type: "number", prompt: "Magnesium has atomic number 12. How many electrons does a neutral magnesium atom have?", answer: "12", hint: "A neutral atom has equal protons and electrons.", explanation: "Magnesium has 12 electrons in a neutral atom." },
+      { type: "mc", prompt: "Which statement about the periodic table is correct?", options: ["Elements in the same group have the same number of protons", "Elements in the same period have the same number of valence electrons", "Elements in the same group have the same number of valence electrons", "Metals are found on the right side"], answer: 2, hint: "Groups are vertical columns.", explanation: "Elements in the same group share the same number of outer electrons." },
+      { type: "order", prompt: "Arrange these states of matter from lowest to highest particle energy.", items: ["Gas", "Solid", "Liquid"], answer: [1, 2, 0], correctOrder: ["Solid", "Liquid", "Gas"], hint: "Think about particle movement.", explanation: "Solids have the lowest energy, gases the highest." },
+      { type: "mc", prompt: "What does the law of conservation of mass state?", options: ["Mass is created during a reaction", "Mass is destroyed during a reaction", "Mass is conserved in a reaction", "Mass changes with temperature only"], answer: 2, hint: "Nothing is lost or gained in a closed system.", explanation: "Total mass stays the same in a chemical reaction." },
+      { type: "text", prompt: "What are the horizontal rows in the periodic table called?", answer: "periods", hint: "They are not groups.", explanation: "Rows are called periods." },
+      { type: "mc", prompt: "Which subatomic particle is found in the nucleus and has a positive charge?", options: ["Proton", "Electron", "Neutron", "Ion"], answer: 0, hint: "It is the particle that defines the element.", explanation: "Protons are positively charged particles in the nucleus." },
+      { type: "mc", prompt: "What is the charge of an electron?", options: ["+1", "0", "-1", "+2"], answer: 2, hint: "Electrons are negatively charged.", explanation: "Electrons carry a -1 charge." },
+      { type: "text", prompt: "What is the name given to the outermost shell of electrons?", answer: "valence shell", hint: "It is involved in bonding.", explanation: "The outer shell is the valence shell." },
+      { type: "mc", prompt: "Which pair of elements are both metals?", options: ["Oxygen and nitrogen", "Sodium and magnesium", "Chlorine and fluorine", "Carbon and sulfur"], answer: 1, hint: "Metals are found on the left and middle of the periodic table.", explanation: "Sodium and magnesium are metals." },
+      { type: "number", prompt: "How many neutrons does a carbon atom have if its mass number is 14 and atomic number is 6?", answer: "8", hint: "Neutrons = mass number - atomic number.", explanation: "14 - 6 = 8 neutrons." },
+      { type: "mc", prompt: "Which of these is a property of metals?", options: ["They are poor conductors", "They are usually brittle", "They conduct electricity", "They are gases at room temperature"], answer: 2, hint: "Metals are good conductors.", explanation: "Metals conduct electricity well." },
+      { type: "text", prompt: "What is the name of the force that holds atoms together in a compound?", answer: "chemical bond", hint: "It is not a physical force like gravity.", explanation: "A chemical bond holds atoms together." },
+      { type: "mc", prompt: "Why do atoms form bonds?", options: ["To become colder", "To become more stable", "To lose mass", "To stop moving"], answer: 1, hint: "Atoms tend to move toward lower energy.", explanation: "Atoms form bonds to reach a more stable arrangement." },
+      { type: "mc", prompt: "Which of these is an example of a chemical reaction?", options: ["Ice melting", "Water boiling", "Iron rusting", "Salt dissolving"], answer: 2, hint: "A new substance forms.", explanation: "Rusting forms iron oxide." },
+      { type: "text", prompt: "What is the name of the process where a solid turns into a liquid?", answer: "melting", hint: "Ice does this when heated.", explanation: "Melting is the change from solid to liquid." },
+      { type: "mc", prompt: "Which element has the symbol Na?", options: ["Nitrogen", "Sodium", "Neon", "Nickel"], answer: 1, hint: "It is a metal used in table salt.", explanation: "Na is sodium." },
+      { type: "number", prompt: "How many protons does an atom of oxygen have if its atomic number is 8?", answer: "8", hint: "Atomic number equals proton count.", explanation: "Oxygen has eight protons." },
+      { type: "mc", prompt: "Which statement best describes a compound?", options: ["One element only", "A single atom", "Two or more elements chemically combined", "A mixture of gases"], answer: 2, hint: "Compounds are formed by chemical combination.", explanation: "Compounds contain two or more elements combined chemically." },
+      { type: "match", prompt: "Match each particle to its charge.", pairs: [{ term: "Proton", match: "+1" }, { term: "Neutron", match: "0" }, { term: "Electron", match: "-1" }], hint: "Use the particle names and their charges.", explanation: "Protons are +1, neutrons are 0, and electrons are -1." },
+      { type: "mc", prompt: "Which of the following is a halogen?", options: ["Sodium", "Magnesium", "Chlorine", "Calcium"], answer: 2, hint: "Halogens are group 17 elements.", explanation: "Chlorine is a halogen." },
+      { type: "text", prompt: "What is the name of the central part of an atom?", answer: "nucleus", hint: "It contains protons and neutrons.", explanation: "The nucleus is at the centre of the atom." },
+      { type: "mc", prompt: "What is the common name for the group 1 metals?", options: ["Alkali metals", "Halogens", "Noble gases", "Transition metals"], answer: 0, hint: "They are very reactive and form basic solutions.", explanation: "Group 1 metals are alkali metals." },
+      { type: "mc", prompt: "Which of these substances would be easiest to compress?", options: ["Solid", "Liquid", "Gas", "Metal"], answer: 2, hint: "Gases have lots of space between particles.", explanation: "Gases are easy to compress." },
+      { type: "text", prompt: "What is the name of the process where a gas turns into a liquid?", answer: "condensation", hint: "Water vapour becomes liquid on a cold surface.", explanation: "Condensation is gas to liquid." }
+    ]
+  },
+  year10: {
+    title: "Year 10 Chemistry",
+    description: "Bonding, reaction rates, and chemistry calculations.",
+    questions: [
+      { type: "mc", prompt: "Which type of bond forms between a metal and a non-metal?", options: ["Covalent", "Metallic", "Ionic", "Hydrogen"], answer: 2, hint: "Electrons are transferred.", explanation: "Ionic bonds form between metals and non-metals." },
+      { type: "mc", prompt: "How many covalent bonds does a carbon atom typically form?", options: ["2", "3", "4", "6"], answer: 2, hint: "Carbon has four outer electrons.", explanation: "Carbon forms four covalent bonds." },
+      { type: "text", prompt: "What is the name of the bond formed when atoms share electrons?", answer: "covalent", hint: "It is the bond in molecules like oxygen.", explanation: "Covalent bonds involve shared electrons." },
+      { type: "mc", prompt: "Which property is characteristic of ionic compounds?", options: ["Low melting points", "Conduct electricity when dissolved", "Always gases", "Do not dissolve"], answer: 1, hint: "Free ions are needed for conduction.", explanation: "Ionic compounds conduct when dissolved because ions move." },
+      { type: "mc", prompt: "What holds positive metal ions together in a metallic lattice?", options: ["Shared pairs", "Neutrons", "A sea of delocalised electrons", "Water molecules"], answer: 2, hint: "Metals conduct electricity because of freely moving electrons.", explanation: "Delocalised electrons hold the lattice together." },
+      { type: "order", prompt: "Arrange these bonding types from weakest to strongest in general terms.", items: ["Giant covalent", "Simple covalent", "Ionic"], answer: [1, 2, 0], correctOrder: ["Simple covalent", "Ionic", "Giant covalent"], hint: "Think about the number of bonds that need to be broken.", explanation: "Simple covalent molecules are usually weaker than ionic or giant covalent substances." },
+      { type: "mc", prompt: "Increasing temperature usually increases the rate of a reaction because:", options: ["Particles move more slowly", "Particles collide less often", "Particles have more energy", "The products become larger"], answer: 2, hint: "Faster particles collide more effectively.", explanation: "More energetic particles lead to more successful collisions." },
+      { type: "text", prompt: "What is the name of the minimum energy needed for a reaction to occur?", answer: "activation energy", hint: "It is the energy barrier to reaction.", explanation: "Activation energy is the minimum energy required for a reaction." },
+      { type: "mc", prompt: "Which change would increase the rate of a reaction?", options: ["Lowering the temperature", "Using larger particles", "Increasing concentration", "Removing a catalyst"], answer: 2, hint: "More particles in the same volume increases collision frequency.", explanation: "Higher concentration means more collisions." },
+      { type: "number", prompt: "The molar mass of water is 18 g/mol. How many moles are in 36 g of water?", answer: "2", hint: "Use moles = mass divided by molar mass.", explanation: "36 ÷ 18 = 2 mol." },
+      { type: "mc", prompt: "One mole of any substance contains approximately how many particles?", options: ["6.02 × 10²¹", "6.02 × 10²³", "6.02 × 10¹³", "6.02 × 10²⁵"], answer: 1, hint: "This is Avogadro's number.", explanation: "One mole contains 6.02 × 10²³ particles." },
+      { type: "text", prompt: "What is the SI unit for amount of substance?", answer: "mole", hint: "It is abbreviated mol.", explanation: "The SI unit is the mole." },
+      { type: "mc", prompt: "In a balanced equation, the total number of atoms of each element must be:", options: ["Different on each side", "Equal on both sides", "Greater on the product side", "Zero on each side"], answer: 1, hint: "Mass must be conserved.", explanation: "Balanced equations have the same number of each type of atom on both sides." },
+      { type: "mc", prompt: "What is the molar ratio of H₂ to O₂ in 2H₂ + O₂ → 2H₂O?", options: ["1:1", "2:1", "1:2", "3:1"], answer: 1, hint: "Look at the coefficients.", explanation: "The ratio is 2:1." },
+      { type: "number", prompt: "Calculate the molar mass of NaCl if Na = 23 and Cl = 35.5.", answer: "58.5", hint: "Add the atomic masses together.", explanation: "23 + 35.5 = 58.5 g/mol." },
+      { type: "mc", prompt: "Which gas is produced when acids react with metals such as magnesium?", options: ["Oxygen", "Nitrogen", "Hydrogen", "Carbon dioxide"], answer: 2, hint: "It is the lightest element.", explanation: "Metals reacting with acids often produce hydrogen gas." },
+      { type: "text", prompt: "What is the name of the reaction between an acid and a base?", answer: "neutralisation", hint: "It produces a salt and water.", explanation: "Neutralisation forms a salt and water." },
+      { type: "mc", prompt: "A catalyst speeds up a reaction by:", options: ["Increasing the temperature", "Providing a different route with lower activation energy", "Changing the products", "Removing reactants"], answer: 1, hint: "Catalysts lower the energy barrier.", explanation: "Catalysts reduce activation energy and speed up the reaction." },
+      { type: "match", prompt: "Match each change to its effect on reaction rate.", pairs: [{ term: "Increase temperature", match: "Increases rate" }, { term: "Increase concentration", match: "Increases rate" }, { term: "Add catalyst", match: "Increases rate" }, { term: "Decrease surface area", match: "Decreases rate" }], hint: "Think about collisions and particle access.", explanation: "More collisions and easier access usually increase rate." },
+      { type: "mc", prompt: "Which of these is a common indicator for acids and bases?", options: ["Methyl orange", "Litmus", "Copper", "Water"], answer: 1, hint: "It changes colour in acids and alkalis.", explanation: "Litmus changes colour in acid and base." },
+      { type: "text", prompt: "What colour does blue litmus turn in an acid?", answer: "red", hint: "It becomes the colour of a stop sign.", explanation: "Blue litmus turns red in acid." },
+      { type: "mc", prompt: "Which statement best describes a catalyst?", options: ["It is used up in the reaction", "It is a reactant", "It is unchanged at the end", "It increases activation energy"], answer: 2, hint: "Catalysts are not consumed.", explanation: "Catalysts are recovered at the end of the reaction." },
+      { type: "mc", prompt: "A reaction that releases energy to the surroundings is called:", options: ["Endothermic", "Exothermic", "Neutral", "Static"], answer: 1, hint: "It feels warm.", explanation: "Exothermic reactions release heat." },
+      { type: "text", prompt: "What is the name of the change where a gas turns directly into a solid?", answer: "deposition", hint: "It is the reverse of sublimation.", explanation: "Deposition is gas to solid." },
+      { type: "mc", prompt: "Which state of matter has particles that are close together but can still flow?", options: ["Solid", "Liquid", "Gas", "Plasma"], answer: 1, hint: "Liquids take the shape of the container but keep volume.", explanation: "Liquids can flow while maintaining volume." }
+    ]
+  },
+  year11: {
+    title: "Year 11 Chemistry",
+    description: "Chemical fundamentals, molecular interactions and reactions.",
+    questions: [
+        { type: "mc", prompt: "Which particle is found in the nucleus and has no charge?", options: ["Electron", "Neutron", "Proton", "Photon"], answer: 1, hint: "It has a mass of approximately 1 amu.", explanation: "Neutrons are neutral particles located in the nucleus." },
+        { type: "mc", prompt: "The atomic number of an element represents the number of:", options: ["Neutrons", "Protons", "Electrons and neutrons", "Nucleons"], answer: 1, hint: "It defines the element.", explanation: "The atomic number is equal to the number of protons." },
+        { type: "text", prompt: "What is the name given to atoms of the same element with different numbers of neutrons?", answer: "isotopes", hint: "Carbon-12 and carbon-14 are examples.", explanation: "Isotopes have the same number of protons but different numbers of neutrons." },
+        { type: "mc", prompt: "Which orbital has the lowest energy?", options: ["2p", "3s", "1s", "3d"], answer: 2, hint: "It is filled first.", explanation: "The 1s orbital has the lowest energy." },
+        { type: "number", prompt: "How many electrons can the 2p sublevel hold?", answer: "6", hint: "Each orbital holds two electrons.", explanation: "The p sublevel contains three orbitals and can hold six electrons." },
+        { type: "mc", prompt: "Which element belongs to Group 1?", options: ["Magnesium", "Sodium", "Chlorine", "Calcium"], answer: 1, hint: "It is an alkali metal.", explanation: "Sodium is a Group 1 alkali metal." },
+        { type: "text", prompt: "What principle states that electrons occupy the lowest available energy levels first?", answer: "aufbau principle", hint: "It begins with the letter A.", explanation: "The Aufbau principle describes electron filling order." },
+        { type: "mc", prompt: "Ionic bonding involves:", options: ["Sharing electrons", "Transfer of electrons", "Sharing protons", "Transfer of neutrons"], answer: 1, hint: "One atom loses electrons while another gains them.", explanation: "Ionic bonding occurs through electron transfer." },
+        { type: "mc", prompt: "Which substance has metallic bonding?", options: ["NaCl", "Diamond", "Copper", "Water"], answer: 2, hint: "It is a metal.", explanation: "Copper contains metallic bonding." },
+        { type: "text", prompt: "What is the formula for calculating moles from mass and molar mass?", answer: "n=m/m", hint: "Divide mass by molar mass.", explanation: "The formula is n = m / M." },
+        { type: "number", prompt: "How many particles are in one mole?", answer: "6.02×10^23", hint: "This is Avogadro's number.", explanation: "One mole contains 6.02 × 10²³ particles." },
+        { type: "mc", prompt: "Which reaction releases heat?", options: ["Endothermic", "Exothermic", "Neutral", "Reversible"], answer: 1, hint: "Combustion is an example.", explanation: "Exothermic reactions release energy." },
+        { type: "text", prompt: "What does the equation Q = mcΔT calculate?", answer: "heat change", hint: "It measures energy transfer.", explanation: "The equation calculates heat change." },
+        { type: "mc", prompt: "Which intermolecular force is strongest?", options: ["Dispersion forces", "Hydrogen bonding", "Dipole-dipole forces", "London forces"], answer: 1, hint: "Water has this force.", explanation: "Hydrogen bonding is the strongest intermolecular force listed." },
+        { type: "mc", prompt: "According to VSEPR theory, methane has which shape?", options: ["Linear", "Bent", "Tetrahedral", "Trigonal planar"], answer: 2, hint: "It has four bonding pairs.", explanation: "Methane is tetrahedral." },
+        { type: "text", prompt: "What does TLC stand for?", answer: "thin layer chromatography", hint: "It is a separation technique.", explanation: "TLC stands for thin layer chromatography." },
+        { type: "mc", prompt: "At STP, one mole of gas occupies:", options: ["24.8 L", "22.4 L", "10 L", "44.8 L"], answer: 1, hint: "It is approximately twenty-two litres.", explanation: "One mole of gas occupies 22.4 L at STP." },
+        { type: "number", prompt: "What is the value of R in PV = nRT?", answer: "8.31", hint: "Its units are J mol⁻¹ K⁻¹.", explanation: "The gas constant is 8.31 J mol⁻¹ K⁻¹." },
+        { type: "mc", prompt: "A solution containing the maximum amount of dissolved solute is:", options: ["Unsaturated", "Dilute", "Saturated", "Supersaturated"], answer: 2, hint: "No more solute can dissolve.", explanation: "A saturated solution contains the maximum amount of dissolved solute." },
+        { type: "text", prompt: "What theory explains how chemical reactions occur when particles collide?", answer: "collision theory", hint: "It involves successful collisions.", explanation: "Collision theory explains reaction rates." },
+        { type: "match", prompt: "Match each term to its meaning.", pairs: [{ term: "Solute", match: "Substance dissolved" }, { term: "Solvent", match: "Dissolving medium" }, { term: "Solution", match: "Homogeneous mixture" }], hint: "Think about solutions.", explanation: "A solution consists of a solute dissolved in a solvent." },
+        { type: "mc", prompt: "Increasing temperature generally causes the rate of reaction to:", options: ["Decrease", "Stay constant", "Increase", "Stop"], answer: 2, hint: "Particles move faster.", explanation: "Higher temperatures increase collision frequency and energy." },
+        { type: "text", prompt: "What is the minimum energy required for a reaction to occur?", answer: "activation energy", hint: "It is represented by Ea.", explanation: "Activation energy is the minimum energy needed for successful collisions." },
+        { type: "mc", prompt: "A catalyst works by:", options: ["Increasing enthalpy", "Lowering activation energy", "Increasing pressure", "Adding reactants"], answer: 1, hint: "It provides an alternative pathway.", explanation: "Catalysts lower activation energy." },
+        { type: "order", prompt: "Arrange these compounds from simplest to most complex.", items: ["NaCl", "H₂O", "CH₄", "C₆H₁₂O₆"], answer: [0, 1, 2, 3], correctOrder: ["NaCl", "H₂O", "CH₄", "C₆H₁₂O₆"], hint: "Compare the number of atoms.", explanation: "The compounds increase in complexity from NaCl to glucose." }]
+    },
+  year12: {
+    title: "Year 12 Chemistry",
+    description: "Equilibrium, acids, redox reactions, electrochemistry and organic chemistry.",
+    questions: [
+        { type: "mc", prompt: "At dynamic equilibrium:", options: ["The reaction has stopped", "Forward and reverse reactions occur at equal rates", "Only products are present", "The concentrations are equal"], answer: 1, hint: "The reaction is still occurring.", explanation: "At dynamic equilibrium, forward and reverse reactions continue at equal rates." },
+        { type: "text", prompt: "What principle predicts how an equilibrium system responds to a change?", answer: "le chatelier", hint: "It is named after a French chemist.", explanation: "Le Chatelier's principle predicts how equilibrium shifts in response to changes." },
+        { type: "mc", prompt: "Increasing the concentration of a reactant will shift equilibrium toward the:", options: ["Reactants", "Products", "Catalyst", "No change"], answer: 1, hint: "The system opposes the change.", explanation: "Adding reactants shifts equilibrium toward the products." },
+        { type: "mc", prompt: "For an exothermic reaction, increasing temperature favours the:", options: ["Products", "Reactants", "Catalyst", "Neither side"], answer: 1, hint: "Heat behaves like a product.", explanation: "Increasing temperature favours the endothermic direction." },
+        { type: "text", prompt: "What does the symbol Kc represent?", answer: "equilibrium constant", hint: "It relates concentrations at equilibrium.", explanation: "Kc is the equilibrium constant for a reaction." },
+        { type: "mc", prompt: "If Kc is very large, the equilibrium favours:", options: ["Reactants", "Products", "Catalysts", "Heat"], answer: 1, hint: "Products dominate.", explanation: "A large Kc indicates that products are favoured." },
+        { type: "number", prompt: "What is the pH of a solution with [H⁺] = 1 × 10⁻⁴ mol/L?", answer: "4", hint: "Use pH = -log10[H⁺].", explanation: "The pH is 4." },
+        { type: "mc", prompt: "Which of the following is a strong acid?", options: ["Ethanoic acid", "Carbonic acid", "Hydrochloric acid", "Ammonia"], answer: 2, hint: "It completely ionises in water.", explanation: "Hydrochloric acid is a strong acid." },
+        { type: "text", prompt: "What is the conjugate base of HCl?", answer: "cl-", hint: "Remove a proton.", explanation: "The conjugate base of HCl is Cl⁻." },
+        { type: "mc", prompt: "A buffer solution resists changes in:", options: ["Mass", "Volume", "Temperature", "pH"], answer: 3, hint: "Buffers contain a conjugate acid-base pair.", explanation: "Buffers resist changes in pH." },
+        { type: "mc", prompt: "The Brønsted-Lowry definition describes an acid as a:", options: ["Proton donor", "Electron donor", "Proton acceptor", "Electron acceptor"], answer: 0, hint: "Think about H⁺ ions.", explanation: "A Brønsted-Lowry acid donates protons." },
+        { type: "text", prompt: "What is the name of the constant used to describe acid strength?", answer: "ka", hint: "It begins with K.", explanation: "Ka is the acid dissociation constant." },
+        { type: "mc", prompt: "Which indicator is commonly used in acid-base titrations?", options: ["Copper sulfate", "Phenolphthalein", "Sodium chloride", "Magnesium"], answer: 1, hint: "It changes colour at the endpoint.", explanation: "Phenolphthalein is commonly used as an indicator." },
+        { type: "mc", prompt: "Oxidation is defined as:", options: ["Gain of electrons", "Loss of electrons", "Gain of protons", "Loss of protons"], answer: 1, hint: "Remember OIL RIG.", explanation: "Oxidation is the loss of electrons." },
+        { type: "text", prompt: "What mnemonic helps remember oxidation and reduction?", answer: "oil rig", hint: "Oxidation Is Loss...", explanation: "OIL RIG stands for Oxidation Is Loss, Reduction Is Gain." },
+        { type: "mc", prompt: "In the reaction Mg → Mg²⁺ + 2e⁻, magnesium is:", options: ["Reduced", "Oxidised", "Neutralised", "Hydrolysed"], answer: 1, hint: "Electrons are lost.", explanation: "Magnesium loses electrons and is oxidised." },
+        { type: "number", prompt: "What is the oxidation state of oxygen in most compounds?", answer: "-2", hint: "It is usually negative.", explanation: "Oxygen usually has an oxidation state of −2." },
+        { type: "mc", prompt: "Reduction occurs at the:", options: ["Anode", "Cathode", "Salt bridge", "Electrolyte"], answer: 1, hint: "Positive ions move there.", explanation: "Reduction occurs at the cathode." },
+        { type: "text", prompt: "What is the electrode where oxidation occurs called?", answer: "anode", hint: "It begins with A.", explanation: "Oxidation occurs at the anode." },
+        { type: "mc", prompt: "In a galvanic cell, electrons travel through the:", options: ["Salt bridge", "Wire", "Electrolyte", "Cathode solution"], answer: 1, hint: "They move through the external circuit.", explanation: "Electrons flow through the wire connecting the half-cells." },
+        { type: "match", prompt: "Match each term to its meaning.", pairs: [{ term: "Anode", match: "Oxidation" }, { term: "Cathode", match: "Reduction" }, { term: "Salt bridge", match: "Maintains charge balance" }], hint: "Remember redox processes.", explanation: "Oxidation occurs at the anode and reduction at the cathode." },
+        { type: "mc", prompt: "An electrolytic cell requires:", options: ["A salt bridge only", "A spontaneous reaction", "An external power source", "A catalyst"], answer: 2, hint: "Energy must be supplied.", explanation: "Electrolytic cells require an external source of electrical energy." },
+        { type: "text", prompt: "What is the simplest alkane?", answer: "methane", hint: "It contains one carbon atom.", explanation: "Methane is the simplest alkane." },
+        { type: "mc", prompt: "Which functional group is found in alcohols?", options: ["-COOH", "-OH", "-NH₂", "-CHO"], answer: 1, hint: "It is called the hydroxyl group.", explanation: "Alcohols contain the hydroxyl functional group." },
+        { type: "order", prompt: "Arrange these hydrocarbons from fewest to most carbon atoms.", items: ["Propane", "Methane", "Butane", "Ethane"], answer: [1, 3, 0, 2], correctOrder: ["Methane", "Ethane", "Propane", "Butane"], hint: "Use the prefixes meth-, eth-, prop- and but-.", explanation: "The prefixes indicate the number of carbon atoms." }
+    ]
+    },
+};
+
+/* ════════════════════════════════
+   STATE
+════════════════════════════════ */
+const STORAGE_KEY = 'chemlock-save-v1';
+
+function getStorageState() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    if (!raw || typeof raw !== 'object') return { activeMission: null, saves: {} };
+
+    if (raw.mission && raw.questions && typeof raw.qi !== 'undefined') {
+      return {
+        activeMission: raw.mission,
+        saves: { [raw.mission]: raw }
+      };
+    }
+
+    return {
+      activeMission: raw.activeMission || null,
+      saves: raw.saves && typeof raw.saves === 'object' ? raw.saves : {}
+    };
+  } catch (_) {
+    return { activeMission: null, saves: {} };
+  }
+}
+
+let G = {
+  mission: null,
+  questions: [],
+  qi: 0,
+  score: 0,
+  correct: 0,
+  wrong: 0,
+  hints: 0,
+  hintsOn: true,
+  hintShown: false,
+  elapsed: 0,
+  secsLeft: 45 * 60,
+  timerID: null,
+  paused: false,
+  streak: 0,
+  maxStreak: 0,
+  done: false,
+  questionResolved: false
+};
+
+/* ════════════════════════════════
+   SCREENS
+════════════════════════════════ */
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => {
+    s.classList.remove('active');
+    s.style.display = 'none';
+    s.style.opacity = '0';
+  });
+  const el = document.getElementById(id);
+  el.style.display = 'flex';
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    el.classList.add('active');
+    el.style.opacity = '1';
+  }));
+}
+
+/* ════════════════════════════════
+   INTRO TIMER
+════════════════════════════════ */
+(function() {
+  const el = document.getElementById('intro-timer');
+  const gp = document.getElementById('intro-gas-pct');
+  const gf = document.getElementById('intro-gas-fill');
+  let t = 45 * 60;
+  setInterval(() => {
+    t = Math.max(0, t - 1);
+    const m = String(Math.floor(t / 60)).padStart(2, '0');
+    const s = String(t % 60).padStart(2, '0');
+    el.textContent = `${m}:${s}`;
+    const p = Math.round(4 + ((45 * 60 - t) / (45 * 60)) * 90);
+    gp.textContent = p + '%';
+  }, 1000);
+})();
+
+function shuffleQuestions(list) {
+  const arr = [...list];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function getSavedProgress() {
+  const state = getStorageState();
+  if (state.activeMission && state.saves[state.activeMission]) {
+    return state.saves[state.activeMission];
+  }
+  const firstMission = Object.keys(state.saves).find(key => state.saves[key]);
+  return firstMission ? state.saves[firstMission] : null;
+}
+
+function getMissionSave(key) {
+  const state = getStorageState();
+  return state.saves[key] || null;
+}
+
+function saveProgress() {
+  if (!G.mission || !G.questions.length) return;
+  try {
+    const state = getStorageState();
+    const payload = {
+      mission: G.mission,
+      questions: G.questions,
+      qi: G.qi,
+      score: G.score,
+      correct: G.correct,
+      wrong: G.wrong,
+      hints: G.hints,
+      hintsOn: G.hintsOn,
+      hintShown: G.hintShown,
+      elapsed: G.elapsed,
+      secsLeft: G.secsLeft,
+      paused: G.paused,
+      streak: G.streak,
+      maxStreak: G.maxStreak,
+      done: G.done,
+      questionResolved: G.questionResolved
+    };
+    state.saves[G.mission] = payload;
+    state.activeMission = G.mission;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (_) {}
+}
+
+function applySavedProgress(saved) {
+  if (!saved || !saved.mission || !missions[saved.mission]) return false;
+
+  G = {
+    ...G,
+    mission: saved.mission,
+    questions: saved.questions || [...missions[saved.mission].questions],
+    qi: saved.qi ?? 0,
+    score: saved.score ?? 0,
+    correct: saved.correct ?? 0,
+    wrong: saved.wrong ?? 0,
+    hints: saved.hints ?? 0,
+    hintsOn: saved.hintsOn !== false,
+    hintShown: !!saved.hintShown,
+    elapsed: saved.elapsed ?? 0,
+    secsLeft: typeof saved.secsLeft === 'number' ? saved.secsLeft : 45 * 60,
+    paused: false,
+    streak: saved.streak ?? 0,
+    maxStreak: saved.maxStreak ?? 0,
+    done: !!saved.done,
+    questionResolved: !!saved.questionResolved
+  };
+  return true;
+}
+
+function loadProgress() {
+  const saved = getSavedProgress();
+  if (!saved || !applySavedProgress(saved)) return false;
+
+  const m = missions[saved.mission];
+  document.getElementById('hud-mission').textContent = m.title;
+  renderMissionLayout();
+  startTimer();
+  showScreen('game-screen');
+  renderQ();
+  updateHUD();
+  return true;
+}
+
+function renderMissionLayout() {
+  const m = missions[G.mission];
+  if (!m) return;
+
+  document.getElementById('hud-mission').textContent = m.title;
+
+  const objList = document.getElementById('obj-list');
+  objList.innerHTML = '';
+  G.questions.forEach((q, i) => {
+    const d = document.createElement('div');
+    d.className = 'obj-item' + (i < G.qi ? ' done' : '') + (i === G.qi ? ' active' : '');
+    d.id = `obj-${i}`;
+    d.innerHTML = `<div class="obj-pip"></div><span>Lock ${i + 1} — ${typeName(q.type)}</span>`;
+    objList.appendChild(d);
+  });
+
+  const lg = document.getElementById('lock-grid');
+  lg.innerHTML = '';
+  G.questions.forEach((_, i) => {
+    const d = document.createElement('div');
+    d.className = 'lk' + (i < G.qi ? ' done' : '') + (i === G.qi ? ' current' : '');
+    d.id = `lk-${i}`;
+    d.innerHTML = `<div class="lk-body"></div>`;
+    lg.appendChild(d);
+  });
+}
+
+/* ════════════════════════════════
+   MISSION SELECT
+════════════════════════════════ */
+function showMissionSelect() {
+  clearInterval(G.timerID);
+  saveProgress();
+  hidePause();
+  const grid = document.getElementById('mission-grid');
+  grid.innerHTML = '';
+  Object.entries(missions).forEach(([key, m]) => {
+    const saved = getMissionSave(key);
+    const resume = !!(saved && saved.mission === key && !saved.done);
+    const card = document.createElement('div');
+    card.className = 'mission-card' + (resume ? ' resume-card' : '');
+    card.innerHTML = `
+      <div class="mc-title">${m.title}</div>
+      <div class="mc-desc">${m.description}</div>
+      <div class="mc-meta">${m.questions.length} security locks</div>
+      ${resume ? '<div class="mc-meta">Resume saved progress</div>' : saved ? '<div class="mc-meta">Previously saved</div>' : ''}
+    `;
+    card.addEventListener('click', () => startMission(key, { resume }));
+    grid.appendChild(card);
+  });
+  showScreen('mission-screen');
+}
+
+/* ════════════════════════════════
+   START MISSION
+════════════════════════════════ */
+function startMission(key, options = {}) {
+  const m = missions[key];
+  if (!m) return;
+
+  const saved = options.resume ? getMissionSave(key) : null;
+  const canResume = !!(saved && saved.mission === key && !saved.done);
+
+  if (canResume && applySavedProgress(saved)) {
+    G.paused = false;
+  } else {
+    G = {
+      ...G,
+      mission: key,
+      questions: shuffleQuestions(m.questions),
+      qi: 0,
+      score: 0,
+      correct: 0,
+      wrong: 0,
+      hints: 0,
+      hintShown: false,
+      elapsed: 0,
+      secsLeft: 45 * 60,
+      paused: false,
+      streak: 0,
+      maxStreak: 0,
+      done: false,
+      questionResolved: false
+    };
+  }
+
+  renderMissionLayout();
+
+  // initial gauges
+  setGauge('g-gas', 'g-gas-lbl', 72);
+  setGauge('g-vent', 'g-vent-lbl', 8);
+  setGauge('g-lock', 'g-lock-lbl', 0);
+
+  if (canResume) {
+    sysLog(`Mission resumed — ${m.title}`, 'lg-info');
+    sysLog(`Continuing from lock ${G.qi + 1}`, 'lg-info');
+  } else {
+    sysLog('Toxic gas detected in corridor B7', 'lg-danger');
+    sysLog('Ventilation system offline emergency protocol active', 'lg-danger');
+    sysLog(`${m.questions.length} security locks engaged`, 'lg-warn');
+    sysLog('Solve chemistry challenges to restore ventilation', 'lg-info');
+  }
+
+  startTimer();
+  showScreen('game-screen');
+  renderQ();
+  updateHUD();
+  saveProgress();
+}
+
+function typeName(t) {
+  return { mc: 'Multiple Choice', text: 'Text Input', number: 'Numeric', order: 'Ordering', match: 'Matching' }[t] || t;
+}
+
+/* ════════════════════════════════
+   TIMER
+════════════════════════════════ */
+function startTimer() {
+  clearInterval(G.timerID);
+  G.timerID = setInterval(() => {
+    if (G.paused || G.done) return;
+    G.secsLeft--;
+    G.elapsed++;
+    const m = String(Math.floor(G.secsLeft / 60)).padStart(2, '0');
+    const s = String(G.secsLeft % 60).padStart(2, '0');
+    const el = document.getElementById('hud-timer');
+    el.textContent = `${m}:${s}`;
+    if (G.secsLeft < 300) el.classList.add('timer-alert');
+    if (G.secsLeft <= 0) { clearInterval(G.timerID); endMission(false); }
+  }, 1000);
+}
+
+/* ════════════════════════════════
+   RENDER QUESTION
+════════════════════════════════ */
+function renderQ() {
+  const q = G.questions[G.qi];
+  const total = G.questions.length;
+  const pct = Math.round((G.qi / total) * 100);
+
+  const area = document.getElementById('puzzle-area');
+  area.innerHTML = `
+    <!-- progress -->
+    <div>
+      <div class="prog-header">
+        <span>Ventilation Restored</span>
+        <span>${pct}%</span>
+      </div>
+      <div class="prog-track"><div class="prog-fill" style="width:${pct}%"></div></div>
+    </div>
+
+    <!-- lock heading -->
+    <div class="lock-heading">
+      <div class="lock-num">${G.qi + 1}</div>
+      <div class="lock-heading-info">
+        <h2>Lock ${G.qi + 1} of ${total}</h2>
+        <p>Solve the challenge to unlock this section of the ventilation system.</p>
+      </div>
+    </div>
+
+    <!-- question card -->
+    <div class="q-card" id="q-card">
+      <div class="q-card-top">
+        <div class="q-type-tag">${typeName(q.type)}</div>
+        <div class="q-chip">Lock ${G.qi + 1} / ${total}</div>
+      </div>
+      <div class="q-help">Answer the challenge below to unlock the next section of the chemistry system.</div>
+      <div class="q-text">${escHtml(q.prompt)}</div>
+      ${buildQBody(q)}
+      <div class="hint-row">
+        ${G.hintsOn ? `<button class="btn-hint" onclick="showHint()">Request Hint</button><span class="hint-cost">−50 pts</span>` : ''}
+      </div>
+      <div class="hint-panel${G.questionResolved ? ' visible' : ''}" id="hint-panel">${escHtml(q.hint)}</div>
+      <div class="feedback-panel" id="fb-panel">
+        <div class="fb-status" id="fb-status"></div>
+        <div class="fb-explanation" id="fb-expl"></div>
+        <button class="btn-next" id="btn-next" onclick="nextQ()">
+          ${G.qi >= total - 1 ? 'Complete Mission' : 'Next Lock'}
+        </button>
+      </div>
+    </div>
+
+    <!-- access granted banner (hidden) -->
+    <div class="access-banner" id="access-banner">
+      <div class="access-banner-line"></div>
+      <div>
+        <div class="access-banner-title">Access Granted</div>
+        <div class="access-banner-sub">Ventilation section ${G.qi + 1} restored.</div>
+      </div>
+    </div>
+  `;
+
+  if (q.type === 'order') initDrag();
+  const inp = document.getElementById('ans-input');
+  if (inp) inp.addEventListener('keydown', e => { if (e.key === 'Enter') submitText(); });
+}
+
+function escHtml(s) {
+  return String(s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/\n/g, '<br>');
+}
+
+function buildQBody(q) {
+  switch (q.type) {
+    case 'mc': {
+      const keys = ['A', 'B', 'C', 'D', 'E', 'F'];
+      return `<div class="mc-grid">${q.options.map((opt, i) =>
+        `<button class="mc-option" id="mc-${i}" onclick="submitMC(${i})">
+          <span class="opt-key">${keys[i]}</span>${escHtml(opt)}
+        </button>`
+      ).join('')}</div>`;
+    }
+    case 'text':
+    case 'number':
+      return `<div class="input-row">
+        <input type="text" class="ans-input" id="ans-input" placeholder="${q.type === 'number' ? 'Enter a number...' : 'Type your answer...'}" autocomplete="off">
+        <button class="btn-submit" onclick="submitText()">Unlock</button>
+      </div>`;
+    case 'order':
+      return `<div class="drag-list" id="drag-list">
+        ${q.items.map((item, i) =>
+          `<div class="drag-item" draggable="true" data-i="${i}">
+            <div class="drag-handle-icon"><span></span><span></span><span></span></div>
+            ${escHtml(item)}
+          </div>`
+        ).join('')}
+      </div>
+      <button class="btn-submit" onclick="submitOrder()">Confirm Order</button>`;
+    case 'match': {
+      const options = [...new Set(q.pairs.map(p => p.match))].sort(() => Math.random() - 0.5);
+      return `<div class="match-list">
+        ${q.pairs.map((p, i) =>
+          `<div class="match-row">
+            <div class="match-term">${escHtml(p.term)}</div>
+            <span class="match-arrow">→</span>
+            <select class="match-select" id="ms-${i}">
+              <option value="">Select...</option>
+              ${options.map(o => `<option value="${o}">${escHtml(o)}</option>`).join('')}
+            </select>
+          </div>`
+        ).join('')}
+      </div>
+      <button class="btn-submit" onclick="submitMatch()">Confirm</button>`;
+    }
+    default: return '<p style="color:var(--text-2)">Unknown question type.</p>';
+  }
+}
+
+/* ════════════════════════════════
+   DRAG AND DROP
+════════════════════════════════ */
+function initDrag() {
+  const list = document.getElementById('drag-list');
+  if (!list) return;
+  let src = null;
+  list.querySelectorAll('.drag-item').forEach(item => {
+    item.addEventListener('dragstart', () => { src = item; item.classList.add('dragging'); });
+    item.addEventListener('dragend', () => {
+      item.classList.remove('dragging');
+      list.querySelectorAll('.drag-item').forEach(i => i.classList.remove('drag-over'));
+    });
+    item.addEventListener('dragover', e => {
+      e.preventDefault();
+      if (item !== src) {
+        list.querySelectorAll('.drag-item').forEach(i => i.classList.remove('drag-over'));
+        item.classList.add('drag-over');
+      }
+    });
+    item.addEventListener('drop', e => {
+      e.preventDefault();
+      if (item !== src) {
+        const items = [...list.querySelectorAll('.drag-item')];
+        const si = items.indexOf(src);
+        const ti = items.indexOf(item);
+        list.insertBefore(src, si < ti ? item.nextSibling : item);
+      }
+      item.classList.remove('drag-over');
+    });
+  });
+}
+
+/* ════════════════════════════════
+   SUBMIT HANDLERS
+════════════════════════════════ */
+function submitMC(chosen) {
+  const q = G.questions[G.qi];
+  document.querySelectorAll('.mc-option').forEach((btn, i) => {
+    btn.disabled = true;
+    if (i === q.answer) btn.classList.add('correct');
+    else if (i === chosen) btn.classList.add('wrong');
+  });
+  handleResult(chosen === q.answer, q.explanation);
+}
+
+function submitText() {
+  const q = G.questions[G.qi];
+  const inp = document.getElementById('ans-input');
+  if (!inp) return;
+  inp.disabled = true;
+  document.querySelector('.btn-submit').disabled = true;
+  const val = inp.value.trim().toLowerCase();
+  const exp = String(q.answer).toLowerCase();
+  let ok;
+  if (q.type === 'number') {
+    ok = Math.abs(parseFloat(val) - parseFloat(q.answer)) < 0.01;
+  } else {
+    ok = val === exp || val.replace(/\s+/g, '') === exp.replace(/\s+/g, '');
+  }
+  handleResult(ok, q.explanation);
+}
+
+function submitOrder() {
+  const q = G.questions[G.qi];
+  document.querySelector('.btn-submit').disabled = true;
+  const list = document.getElementById('drag-list');
+  const got = [...list.querySelectorAll('.drag-item')].map(el => {
+    // strip out the drag handle icon text; get only text nodes
+    return el.childNodes[el.childNodes.length - 1].textContent.trim();
+  });
+  handleResult(JSON.stringify(got) === JSON.stringify(q.correctOrder), q.explanation);
+}
+
+function submitMatch() {
+  const q = G.questions[G.qi];
+  document.querySelector('.btn-submit').disabled = true;
+  let ok = true;
+  q.pairs.forEach((p, i) => {
+    const s = document.getElementById(`ms-${i}`);
+    if (s) { s.disabled = true; if (s.value !== p.match) ok = false; }
+    else ok = false;
+  });
+  handleResult(ok, q.explanation);
+}
+
+/* ════════════════════════════════
+   RESULT LOGIC
+════════════════════════════════ */
+function handleResult(ok, explanation) {
+  const fb = document.getElementById('fb-panel');
+  const fbStatus = document.getElementById('fb-status');
+  const fbExpl = document.getElementById('fb-expl');
+  const banner = document.getElementById('access-banner');
+  const hintPanel = document.getElementById('hint-panel');
+  const btnNext = document.getElementById('btn-next');
+  const hintPenalty = G.hintShown ? -50 : 0;
+  G.questionResolved = true;
+
+  if (ok) {
+    G.correct++;
+    G.streak++;
+    if (G.streak > G.maxStreak) G.maxStreak = G.streak;
+    const pts = 100 + hintPenalty + Math.min(40, Math.floor(G.secsLeft / 60));
+    G.score += pts;
+
+    fb.className = 'feedback-panel visible fb-ok';
+    fbStatus.textContent = 'Correct';
+    fbExpl.textContent = explanation;
+    if (btnNext) btnNext.classList.remove('wrong');
+    if (banner) banner.classList.add('visible');
+    flash('flash-ok');
+    unlockLk(G.qi);
+    updateGaugesProgress((G.qi + 1) / G.questions.length);
+    if (hintPanel) hintPanel.classList.add('visible');
+    sysLog(`Lock ${G.qi + 1} cleared ventilation section restored`, 'lg-ok');
+  } else {
+    G.wrong++;
+    G.streak = 0;
+    G.score = Math.max(0, G.score - 20);
+
+    fb.className = 'feedback-panel visible fb-err';
+    fbStatus.textContent = 'Incorrect';
+    fbExpl.textContent = explanation;
+    if (btnNext) btnNext.classList.add('wrong');
+    flash('flash-err');
+    if (hintPanel) hintPanel.classList.add('visible');
+    sysLog(`Lock ${G.qi + 1}: incorrect response`, 'lg-danger');
+  }
+
+  G.hintShown = false;
+  updateHUD();
+  saveProgress();
+}
+
+function flash(cls) {
+  const d = document.createElement('div');
+  d.className = `flash ${cls}`;
+  document.body.appendChild(d);
+  setTimeout(() => d.remove(), 500);
+}
+
+function unlockLk(i) {
+  const el = document.getElementById(`lk-${i}`);
+  if (el) { el.classList.remove('current'); el.classList.add('done'); }
+}
+
+/* ════════════════════════════════
+   NEXT QUESTION
+════════════════════════════════ */
+function nextQ() {
+  G.qi++;
+  G.hintShown = false;
+  G.questionResolved = false;
+  if (G.qi >= G.questions.length) { endMission(true); return; }
+
+  renderMissionLayout();
+  sysLog(`Accessing lock ${G.qi + 1}...`, 'lg-info');
+  renderQ();
+  updateHUD();
+  saveProgress();
+}
+
+/* ════════════════════════════════
+   HINT
+════════════════════════════════ */
+function showHint() {
+  const p = document.getElementById('hint-panel');
+  if (!p) return;
+
+  if (G.questionResolved) {
+    p.classList.add('visible');
+    saveProgress();
+    return;
+  }
+
+  if (!G.hintShown) {
+    G.hints++;
+    G.score = Math.max(0, G.score - 50);
+    G.hintShown = true;
+    sysLog('Hint requested -> 50 point penalty', 'lg-warn');
+    updateHUD();
+  }
+  p.classList.add('visible');
+  saveProgress();
+}
+
+function toggleHints() {
+  G.hintsOn = !G.hintsOn;
+  sysLog(`Hints ${G.hintsOn ? 'enabled' : 'disabled'}`, 'lg-info');
+  saveProgress();
+}
+
+/* ════════════════════════════════
+   HUD
+════════════════════════════════ */
+function updateHUD() {
+  document.getElementById('hud-lock').textContent  = `${G.qi + 1}/${G.questions.length}`;
+  document.getElementById('hud-score').textContent = G.score;
+  document.getElementById('hud-streak').textContent= `×${G.streak}`;
+  document.getElementById('stat-correct').textContent = G.correct;
+  document.getElementById('stat-wrong').textContent   = G.wrong;
+  document.getElementById('stat-hints').textContent   = G.hints;
+  const t = G.correct + G.wrong;
+  document.getElementById('stat-acc').textContent = t ? Math.round((G.correct / t) * 100) + '%' : '—';
+}
+
+/* ════════════════════════════════
+   GAUGES
+════════════════════════════════ */
+function setGauge(id, lblId, pct) {
+  const b = document.getElementById(id);
+  const l = document.getElementById(lblId);
+  if (b) b.style.width = pct + '%';
+  if (l) l.textContent = pct + '%';
+}
+
+function updateGaugesProgress(pct) {
+  setGauge('g-gas',  'g-gas-lbl',  Math.round(72 - pct * 65));
+  setGauge('g-vent', 'g-vent-lbl', Math.round(8  + pct * 89));
+  setGauge('g-lock', 'g-lock-lbl', Math.round(pct * 100));
+
+  const tb = document.getElementById('threat-block');
+  const tt = document.getElementById('threat-text');
+  const ts = tb.querySelector('.threat-sub');
+
+  if (pct < 0.25) {
+    tb.className = 'threat-block critical';
+    tt.textContent = 'CRITICAL';
+    ts.textContent = 'Gas dispersal active';
+  } else if (pct < 0.5) {
+    tb.className = 'threat-block high';
+    tt.textContent = 'HIGH';
+    ts.textContent = 'Partial containment';
+  } else if (pct < 0.75) {
+    tb.className = 'threat-block medium';
+    tt.textContent = 'MEDIUM';
+    ts.textContent = 'System stabilising';
+  } else {
+    tb.className = 'threat-block low';
+    tt.textContent = 'LOW';
+    ts.textContent = 'Ventilation recovering';
+  }
+}
+
+/* ════════════════════════════════
+   SYSTEM LOG
+════════════════════════════════ */
+const sysMessages = [
+  'Spectroscopic analysis running...',
+  'Pressure differential within range',
+  'Chemical database accessed',
+  'Signal strength nominal',
+  'Sensor array calibrated',
+  'Backup power holding steady',
+  'Corridor B7 sealed',
+  'Temperature sensors online'
+];
+
+function sysLog(msg, cls = 'lg-muted') {
+  const log = document.getElementById('sys-log');
+  if (!log) return;
+  const d = document.createElement('div');
+  d.className = `log-line ${cls}`;
+  d.textContent = msg;
+  log.insertBefore(d, log.firstChild);
+  while (log.children.length > 24) log.removeChild(log.lastChild);
+}
+
+setInterval(() => {
+  if (document.getElementById('game-screen').classList.contains('active') && !G.paused && !G.done) {
+    sysLog(sysMessages[Math.floor(Math.random() * sysMessages.length)], 'lg-muted');
+  }
+}, 14000);
+
+setInterval(() => {
+  if (G.mission && G.questions.length && !G.done) {
+    saveProgress();
+  }
+}, 2000);
+
+/* ════════════════════════════════
+   END MISSION
+════════════════════════════════ */
+function endMission(success) {
+  clearInterval(G.timerID);
+  G.done = true;
+
+  if (success) confetti();
+
+  const mm = String(Math.floor(G.elapsed / 60)).padStart(2, '0');
+  const ss = String(G.elapsed % 60).padStart(2, '0');
+  const t = G.correct + G.wrong;
+  const acc = t ? Math.round((G.correct / t) * 100) : 0;
+
+  let grade, gradeLabel;
+  if (!success)          { grade = 'F'; gradeLabel = 'Mission Failed'; }
+  else if (G.score >= 700) { grade = 'A'; gradeLabel = 'Outstanding'; }
+  else if (G.score >= 550) { grade = 'B'; gradeLabel = 'Proficient'; }
+  else if (G.score >= 400) { grade = 'C'; gradeLabel = 'Adequate'; }
+  else if (G.score >= 250) { grade = 'D'; gradeLabel = 'Developing'; }
+  else                   { grade = 'F'; gradeLabel = 'Incomplete'; }
+
+  const badges = [];
+  if (success && G.wrong === 0) badges.push({ label: 'PERFECT RUN', cls: 'badge-green' });
+  if (success && G.elapsed < 300) badges.push({ label: 'SPEED RUN', cls: 'badge-blue' });
+  if (success && G.hints === 0) badges.push({ label: 'NO HINTS', cls: 'badge-gold' });
+  if (G.maxStreak >= 5) badges.push({ label: `${G.maxStreak}× STREAK`, cls: 'badge-gold' });
+
+  const eh = document.getElementById('end-heading');
+  eh.textContent = success ? 'Mission Complete' : 'Mission Failed';
+  eh.className = 'end-heading ' + (success ? 'success' : 'fail');
+  document.getElementById('end-sub').textContent = success
+    ? 'Emergency ventilation restored. Toxic gas dispersed. The school is secure.'
+    : 'Time expired. Ventilation not restored. Mission failed.';
+
+  document.getElementById('end-grade').textContent = grade;
+  document.getElementById('end-grade').className = `grade-badge grade-${grade}`;
+  document.getElementById('db-score').textContent   = G.score;
+  document.getElementById('db-time').textContent    = `${mm}:${ss}`;
+  document.getElementById('db-acc').textContent     = acc + '%';
+  document.getElementById('db-correct').textContent = G.correct;
+  document.getElementById('db-wrong').textContent   = G.wrong;
+  document.getElementById('db-hints').textContent   = G.hints;
+
+  const br = document.getElementById('badge-row');
+  br.innerHTML = badges.map(b => `<div class="badge ${b.cls}">${b.label}</div>`).join('');
+
+  saveProgress();
+  setTimeout(() => showScreen('end-screen'), success ? 1200 : 400);
+}
+
+/* ════════════════════════════════
+   CONFETTI
+════════════════════════════════ */
+function confetti() {
+  const cols = ['#3d7eff', '#22c55e', '#f59e0b', '#e8eaf0', '#ef4444'];
+  for (let i = 0; i < 60; i++) {
+    setTimeout(() => {
+      const el = document.createElement('div');
+      el.className = 'confetti-bit';
+      el.style.cssText = `
+        left:${Math.random() * 100}vw;
+        width:${Math.random() * 7 + 5}px;
+        height:${Math.random() * 7 + 5}px;
+        background:${cols[Math.floor(Math.random() * cols.length)]};
+        border-radius:${Math.random() > 0.5 ? '50%' : '2px'};
+        animation-duration:${Math.random() * 2 + 2.5}s;
+        animation-delay:${Math.random() * 0.4}s;
+      `;
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 4000);
+    }, i * 35);
+  }
+}
+
+/* ════════════════════════════════
+   PAUSE
+════════════════════════════════ */
+function togglePause() {
+  G.paused = !G.paused;
+  document.getElementById('pause-overlay').classList.toggle('show', G.paused);
+  saveProgress();
+}
+function hidePause() {
+  G.paused = false;
+  document.getElementById('pause-overlay').classList.remove('show');
+  saveProgress();
+}
+
+/* ════════════════════════════════
+   RESTART
+════════════════════════════════ */
+function restartMission() {
+  if (G.mission) startMission(G.mission);
+}
+
+/* ════════════════════════════════
+   KEYBOARD
+════════════════════════════════ */
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') togglePause();
+  if (e.key.toLowerCase() === 'h' && !e.target.matches('input,select,textarea')) showHint();
+});
+
+/* ════════════════════════════════
+   AUTOSAVE
+════════════════════════════════ */
+window.addEventListener('beforeunload', saveProgress);
+window.addEventListener('pagehide', saveProgress);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) saveProgress();
+});
+
+setTimeout(() => {
+  if (!loadProgress()) {
+    saveProgress();
+  }
+}, 50);
+</script>
+</body>
+</html>
